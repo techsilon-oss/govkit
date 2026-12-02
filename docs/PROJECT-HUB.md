@@ -9,10 +9,10 @@ last checked 2026-12-02
 - **Stage:** live. Public on GitHub, installed from the marketplace (`claude plugin install govkit --marketplace techsilon-oss/govkit`).
 - **Released:** the latest `v*` tag; `CHANGELOG.md` has the history.
 - **Health:** `npm test`, and CI on every PR (`.github/workflows/ci.yml`). `main` is protected: a PR and green **Validate and test**, **DCO sign-off** and **Plain words** are required. `v*` tags can't be moved or deleted (ruleset).
-- **Last session:** shipped 0.15.0, 0.16.0 and 0.17.0 (#61 default standard), all tagged with Releases. Merged the four kit README PRs. All open decisions made (D-003 to D-010). 0.18.0 (#82, update notices) is on `feat/update-notice`.
+- **Last session:** shipped 0.15.0 to 0.18.0 (#82 update notices was the last), all tagged with Releases. All open decisions made (D-003 to D-010). 0.19.0 (#84, `/govkit-init --adopt`) is on `feat/adopt`.
 - **Standing setup:** govkit runs its own weekly status report on the pinned issue #41 (Mondays ~07:00 UTC, `skipQuietDays`) and tracks its work with the tracker (register #38; categories now/next/later/triage). The e2e repo `jisujit/govkit-e2e` is kept, its schedule disabled (enable, run, disable for each manual test).
 - **Now:** nothing labelled `now` since #51 closed; the next pick is the owner's.
-- **Next, in order:** 0.18.0 (#82: tell a team when govkit has a new version and when its repo is behind), then #66 (AI-agent governance), then #67 (audit evidence pack) and #79 (more control frameworks: the owner rates this very important).
+- **Next, in order:** 0.19.0 (#84 adopt), then #66 (AI-agent governance), then #67 (audit evidence pack) with #79 (more control frameworks: the owner rates this very important).
 - **Also next, order not set yet:** #65 (kit family), #78 (period evidence packs), #80 (idea: a company-wide policy every repo gets, builds on #61), release-gate-kit#5 (gate result as JSON, for #67).
 - **Later:** #69 (Azure DevOps; needs the owner action in #38), #70 (delivery metrics), #71 (security kit). #15 and #25 are ideas.
 
@@ -88,3 +88,5 @@ last checked 2026-12-02
 - 0.17.0 on `feat/default-standard`: #61. `docs/STANDARDS.md` (owned, STD-01 to STD-11), `standards.house`, a generic CLAUDE.md standards table, an advisory doctor line; `--upgrade` now offers missing owned files.
 - Shipped 0.17.0 (#81, tagged and released).
 - Owner asked how other teams learn about a new version: nothing told them. Opened #82; 0.18.0 on `feat/update-notice`: a once-per-version notice from the session hook (no network), a once-a-day release check in `/govkit-session status`, the doctor line, and README "Staying up to date".
+- Shipped 0.18.0 (#83, tagged and released). The owner's machine had auto-update on for govkit's marketplace: Claude Code installed 0.18.0 at the next start; a running session keeps its version until restarted.
+- A repo with its own guardrails and no `govkit.json` had no path in (`--upgrade` refused, a plain init would duplicate checks). Opened #84; 0.19.0 on `feat/adopt`: `adopt.mjs plan|write`, finds equivalents by purpose, writes only `govkit.json`.
