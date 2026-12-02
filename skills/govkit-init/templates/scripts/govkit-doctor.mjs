@@ -221,6 +221,13 @@ for (const [name, g] of guardrails) {
       const have = read(".claude/settings.json")?.permissions?.deny ?? [];
       for (const rule of deny) if (!have.includes(rule)) absentFiles.push(`.claude/settings.json permissions.deny entry ${JSON.stringify(rule)}`);
     }
+    // The sensitive-path PR check (0.21.0): its runner, workflow and rules, and what the runner imports.
+    if (g.sensitivePaths === true) {
+      for (const f of ["scripts/govkit-sensitive.mjs", ".github/workflows/govkit-sensitive-paths.yml", ADAPTERS, "scripts/sensitive-paths.json"]) {
+        const a = absent(f);
+        if (a) absentFiles.push(a);
+      }
+    }
   }
 
   // A script from 0.14.0 on imports the adapters next to it (#64); without them it fails at once.

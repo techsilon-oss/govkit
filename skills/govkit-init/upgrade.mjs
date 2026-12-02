@@ -68,6 +68,11 @@ function reportOn(m) {
   return t?.enabled === true && t?.report?.enabled === true;
 }
 
+function sensitiveOn(m) {
+  const a = m?.guardrails?.agents;
+  return a?.enabled === true && a?.sensitivePaths === true;
+}
+
 export const OWNED = [
   // The host and tracker adapters (0.14.0, #64). Always installed, like the doctor: the scripts
   // that import it (`requires`) can't run without it, so it is never skipped with a guardrail.
@@ -96,6 +101,15 @@ export const OWNED = [
   // AI-agent governance (0.20.0, #66): which commits an agent helped write. Only when the agents
   // module is on (opt-in, like the tracker).
   { path: "scripts/govkit-ai.mjs", template: "scripts/govkit-ai.mjs", guardrail: "agents", when: (m) => m?.guardrails?.agents?.enabled === true },
+  // Stricter review for sensitive paths (0.21.0, #66): only with agents.sensitivePaths on.
+  {
+    path: "scripts/govkit-sensitive.mjs",
+    template: "scripts/govkit-sensitive.mjs",
+    guardrail: "agents",
+    when: sensitiveOn,
+    requires: ["scripts/govkit-adapters.mjs", "scripts/govkit-ai.mjs"],
+  },
+  { path: ".github/workflows/govkit-sensitive-paths.yml", template: ".github/workflows/govkit-sensitive-paths.yml", guardrail: "agents", when: sensitiveOn },
   // govkit's default standard (0.17.0, #61). A house standard adds to it (govkit.json
   // standards.house); the repo doesn't edit this one, so --upgrade can keep it current.
   { path: "docs/STANDARDS.md", template: "docs/STANDARDS.md", guardrail: "trackers" },

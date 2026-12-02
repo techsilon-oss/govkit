@@ -174,7 +174,8 @@ Opt-in, like the tracker ([guide](../../docs/modules/agents.md)). Show its note 
 2. **Limits.** Suggest `Bash(git push --force*)` and `Bash(git push -f*)`, and `Bash(npm publish*)` for a package. Ask which to declare. Write them to `guardrails.agents.deny`, and, on a yes, add any missing one to `permissions.deny` in `.claude/settings.json` (create the file with only that key if absent; never touch `settings.local.json`). Say why: `CLAUDE.md` asks, a permission rule enforces.
 3. **Markers.** Show the default (`noreply@anthropic.com`, Claude Code's trailer) and ask whether the team uses other agents; add their `Co-authored-by` values to `guardrails.agents.markers.trailers`.
 4. **Write** `templates/scripts/govkit-ai.mjs` to `./scripts/govkit-ai.mjs`, set `enabled: true`, and run `record` (Step 6) so `--upgrade` knows the file.
-5. **Run the doctor** and show the agents line and any token findings. Token findings are advice: offer `tokens.accepted` with a reason for one the team keeps.
+5. **Sensitive paths** (optional). Ask whether some paths need a second person's approval, always or only for AI-assisted changes. On yes: set `sensitivePaths: true`; write `templates/scripts/govkit-sensitive.mjs` and `templates/.github/workflows/govkit-sensitive-paths.yml`; copy `templates/scripts/sensitive-paths.example.json` to `scripts/sensitive-paths.json` (only if absent) and edit its rules with the user. Say that the check reads its rules from the base branch, so it starts once merged, and that requiring it is a branch-protection setting the user makes.
+6. **Run the doctor** and show the agents line and any token findings. Token findings are advice: offer `tokens.accepted` with a reason for one the team keeps.
 
 ## The tracker module (`/govkit-init tracker`)
 

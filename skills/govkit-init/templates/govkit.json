@@ -120,7 +120,8 @@
       "deny": [],
       "markers": { "trailers": ["noreply@anthropic.com"] },
       "tokens": { "secretNames": ["PAT", "PERSONAL", "GH_TOKEN", "GITHUB_PAT"], "accepted": [] },
-      "$comment": "enabled: null means not decided yet: the doctor shows a notice, never a failure. /govkit-init agents asks. instructionFile: the file every agent reads (CLAUDE.md, or AGENTS.md imported by CLAUDE.md with the line @AGENTS.md). deny: permission rules that must be in the committed .claude/settings.json permissions.deny, for example \"Bash(git push --force*)\"; a missing one fails --ci. markers.trailers: Co-authored-by values that mark a commit as AI-assisted. tokens: secret names that suggest a personal token (matched as parts of the name), and findings the team accepts: { \"at\": \"path\" or \"path:line\", \"reason\": \"…\" }. Token findings never fail --ci."
+      "sensitivePaths": false,
+      "$comment": "enabled: null means not decided yet: the doctor shows a notice, never a failure. /govkit-init agents asks. instructionFile: the file every agent reads (CLAUDE.md, or AGENTS.md imported by CLAUDE.md with the line @AGENTS.md). deny: permission rules that must be in the committed .claude/settings.json permissions.deny, for example \"Bash(git push --force*)\"; a missing one fails --ci. markers.trailers: Co-authored-by values that mark a commit as AI-assisted. tokens: secret names that suggest a personal token (matched as parts of the name), and findings the team accepts: { \"at\": \"path\" or \"path:line\", \"reason\": \"…\" }. Token findings never fail --ci. sensitivePaths: true adds the PR check for scripts/sensitive-paths.json (scripts/govkit-sensitive.mjs and the govkit-sensitive-paths workflow)."
     },
     "tracker": {
       "enabled": null,

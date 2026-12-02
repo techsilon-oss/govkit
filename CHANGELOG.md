@@ -4,6 +4,22 @@ All notable changes to govkit. Format: [Keep a Changelog](https://keepachangelog
 
 **Files in your repo.** A plugin update does not change the files `/govkit-init` copied into a repo. When a release changes one, its entry says which; `/govkit-init --upgrade` (0.6.0+) brings them current.
 
+## [0.21.0] - 2026-12-02
+
+### Added
+- **Stricter review for sensitive paths** (#66, second part). This is an option of the agents module: set `guardrails.agents.sensitivePaths: true`, or say yes in `/govkit-init agents`.
+  - `scripts/sensitive-paths.json` lists rules: paths; `when` (`ai`, only when a commit is AI-assisted, or `any`); `reviewers` (logins or `org/team`; empty means anyone but the author); `severity` (`gate` or `warn`). A rule passes when someone other than the author approved the PR's last commit.
+  - New owned files: `scripts/govkit-sensitive.mjs` (the checker) and `.github/workflows/govkit-sensitive-paths.yml`. The workflow runs on each PR and on each review, and **reads the rules and the checker from the base branch**, so a PR can't loosen its own rules. A failed read of GitHub fails the check; it never passes it.
+  - Team membership needs a token that can read teams, which the workflow's own token can't. Such a team is reported as "couldn't check", never counted.
+  - The doctor checks the checker, the workflow and the rules file are there when the option is on.
+
+### Changed
+- `scripts/govkit-adapters.mjs`: new read-only host operations for a pull request: `pr`, `prFiles`, `prCommits`, `prReviews` and `teamMember` (DEC-008).
+- `scripts/govkit-ai.mjs`: `isAiMessage()`, the same trailer test on a commit message read from the host.
+- `scripts/govkit-doctor.mjs`: the sensitive-path files, when the option is on.
+
+Changed in your repo: `scripts/govkit-adapters.mjs`, `scripts/govkit-ai.mjs` (with the agents module on), `scripts/govkit-doctor.mjs`; new with the option on: `scripts/govkit-sensitive.mjs`, `.github/workflows/govkit-sensitive-paths.yml`.
+
 ## [0.20.0] - 2026-12-02
 
 ### Added

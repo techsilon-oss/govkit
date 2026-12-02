@@ -1,0 +1,7 @@
+{
+  "$comment": "govkit runs the sensitive-path check on itself (DEC-003). Warn only: govkit has one maintainer, who can't approve their own PR, so a gate would always fail. A team with two people makes these gates.",
+  "rules": [
+    { "id": "review-rules", "paths": ["scripts/sensitive-paths.json", ".github/workflows/**"], "when": "any", "reviewers": [], "severity": "warn" },
+    { "id": "owned-templates", "paths": ["skills/govkit-init/templates/**", "hooks/**"], "when": "ai", "reviewers": [], "severity": "warn" }
+  ]
+}
