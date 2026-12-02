@@ -4,6 +4,17 @@ All notable changes to govkit. Format: [Keep a Changelog](https://keepachangelog
 
 **Files in your repo.** A plugin update does not change the files `/govkit-init` copied into a repo. When a release changes one, its entry says which; `/govkit-init --upgrade` (0.6.0+) brings them current.
 
+## [0.20.0] - 2026-12-02
+
+### Added
+- **The agents module: rules for AI agents, checked** (#66, first part). Opt-in: run `/govkit-init agents`. Until you answer, the doctor shows "agents — not decided", a notice that never fails.
+  - **Declared limits, checked.** `guardrails.agents.deny` lists permission rules, such as `Bash(git push --force*)`. The doctor checks that each one is in the committed `.claude/settings.json` (never `settings.local.json`). A missing one fails `--ci`, because nothing would enforce it.
+  - **Which commits an agent helped write.** New owned file `scripts/govkit-ai.mjs <range> [--json]`. It marks each commit whose `Co-authored-by` trailer matches `agents.markers.trailers`, by default Claude Code's `noreply@anthropic.com`. The trailer says "an agent helped", not which lines.
+  - **Where personal tokens are used.** With the module on, the doctor lists workflows with no top-level `permissions:` block, secrets whose names suggest a personal token, and tokens written in `.mcp.json` or `.claude/settings.json`, each with the safer option. It never prints a token's value. These findings never fail `--ci`. One you keep goes in `tokens.accepted` with a reason.
+- **One instruction file, in every repo.** The doctor warns when `AGENTS.md` and `CLAUDE.md` both exist and `CLAUDE.md` doesn't import `@AGENTS.md`: Claude Code would read only `CLAUDE.md`. A warning only.
+
+Changed in your repo: `scripts/govkit-doctor.mjs` (the agents checks); `scripts/govkit-ai.mjs` (new, only with the agents module on).
+
 ## [0.19.0] - 2026-12-02
 
 ### Added

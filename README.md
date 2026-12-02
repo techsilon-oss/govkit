@@ -149,6 +149,19 @@ Guide: [versioning](docs/modules/versioning.md).
 
 Guide: [tracker](docs/modules/tracker.md).
 
+### Rules for AI agents, checked
+
+**What you get.** `CLAUDE.md` tells an agent what to do, but it doesn't stop anything. A permission rule does. You declare the limits in `govkit.json`, for example "no force-push", and the doctor checks that each one is in the committed `.claude/settings.json`. `scripts/govkit-ai.mjs <range>` lists which commits an agent helped write, from the `Co-authored-by` trailer Claude Code already adds. The doctor also lists where personal access tokens are used or written in the repo, with the safer option for each. It never prints a token.
+
+**Set up.** Run `/govkit-init agents`. It's opt-in: until you answer, the doctor shows "agents — not decided".
+
+**Common problems.**
+- If the doctor says a `permissions.deny` entry is missing, add it to `.claude/settings.json` and commit it. This one fails `--ci`, because nothing enforces the limit you declared.
+- Token findings are advice and never fail `--ci`. To keep one, add it to `tokens.accepted` with a reason.
+- If the doctor says `CLAUDE.md` doesn't import `AGENTS.md`, add a line with only `@AGENTS.md` to `CLAUDE.md`. Without it, Claude Code ignores `AGENTS.md`.
+
+Guide: [agents](docs/modules/agents.md).
+
 ### Is the repo set up? `/govkit-doctor`
 
 **What you get.** Every guardrail is **OK**, **SKIPPED** (off, with a recorded reason) or **MISSING** (declared on, but not there). Each finding links to its fix. A guardrail is never silently absent.
@@ -293,6 +306,7 @@ All modules are on by default, except `tracker`, which you choose. `/govkit-init
 | [`versioning`](docs/modules/versioning.md) | release:bump as the release PR's last commit, release:tag after the merge, and release:status to report a release with no tag or one shipped without a bump. | release:tag pushes a v<version> tag to GitHub, when you run it. | Nothing. | on (skippable) |
 | [`supabase-account`](docs/modules/supabase-account.md) | npm run supabase runs the Supabase CLI with this repo's own token and refuses to run unless that token can see this repo's projects. A machine with several Supabase accounts can't apply a migration to the wrong one. | Nothing beyond what your Supabase commands do. The token lives in your .env, which is not committed. | Nothing. | on (skippable) |
 | [`tracker`](docs/modules/tracker.md) | Your user stories, bugs and ideas kept as GitHub issues: standard labels (type, area, launch category, status), themed milestones, one pinned decision register for what only the owners can decide, and a closing format the session uses. Optionally, a daily (or weekly) status report delivered to the team. | On GitHub: it creates the labels you are missing and one pinned issue (the decision register), each only after you say yes; with the report, one more pinned issue it comments on. It never changes or removes existing labels or pins. | Nothing for issue tracking. The status report uses about 1-2 GitHub Actions minutes a run. No key = GitHub's notification email; a mail-provider key = a designed HTML email. | opt-in |
+| [`agents`](docs/modules/agents.md) | Rules for AI agents that are checked, not only written: the doctor checks the instruction file every agent reads and that each limit you declare (for example no force-push) is in the committed .claude/settings.json. A list of which commits an agent helped write, from the trailer Claude Code already adds. A list of where personal access tokens are used or written in the repo, with the safer option for each. | Nothing. The doctor reads only the repo. It never reads .claude/settings.local.json, and never prints a token's value. | Nothing. Token findings are advice and never fail --ci; a declared deny rule that is missing does. | opt-in |
 | [`docs-kit`](docs/modules/docs-kit.md) | /govkit-doctor says docs-kit is configured and its version (it never runs docs-kit check: that belongs in the repo's own tests). /govkit-session status lists the pins waiting in docs/notes/ and the how-tos past their last_checked limit; /govkit-session close runs docs-kit check and asks whether anything from the session should be pinned. govkit builds nothing about docs layout: that is docs-kit's. | Nothing. | Nothing. docs-kit check is the repo's own docs-kit, so the session asks before running it. | detected |
 <!-- modules:end -->
 

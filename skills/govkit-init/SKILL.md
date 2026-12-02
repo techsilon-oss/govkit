@@ -1,7 +1,7 @@
 ---
 name: govkit-init
 description: Scaffold the core project guardrails (branch flow, Local Release Gate CI-fallback, PROJECT-HUB + PRIORITY-ROADMAP, generic CLAUDE.md) into the current project. Use when starting a new project, or to add govkit guardrails to an existing one. Non-destructive — creates missing files, appends/merges into existing ones, never overwrites. `/govkit-init --upgrade` brings the files govkit owns up to the installed version, replacing each only on an explicit yes.
-argument-hint: "[--skip <guardrail>]... | --upgrade | --adopt | tracker"
+argument-hint: "[--skip <guardrail>]... | --upgrade | --adopt | tracker | agents"
 allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/adopt.mjs" plan*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/modules.mjs" notes*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/tracker.mjs" labels*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/tracker.mjs" pins*)
 ---
 
@@ -165,6 +165,16 @@ For a repo that already has its own guardrails and no `govkit.json`. It writes *
 5. **Run `/govkit-doctor`.** Every adopted equivalent reads as "skipped by decision", with its reason.
 6. **What govkit can add.** Run `/govkit-init --upgrade`: it lists govkit's files the repo doesn't have yet as `missing` (`scripts/govkit-doctor.mjs`, `docs/STANDARDS.md`). Offer each, **default no** here, because this repo has its own way of working. Don't add the `CLAUDE.md` block unless the user asks: show it next to the repo's own rules first, since it may repeat them.
 7. Tell the user to review `govkit.json` and commit it: `chore(govkit): adopt govkit`. Don't commit for them. `.govkit/session.md`, if present, is unchanged, and so is its trust.
+
+## The agents module (`/govkit-init agents`)
+
+Opt-in, like the tracker ([guide](../../docs/modules/agents.md)). Show its note (`modules.mjs notes`) and ask once. On no: `guardrails.agents.enabled: false` with the user's reason. On yes:
+
+1. **Instruction file.** Ask which file the agents read: `CLAUDE.md` (default) or `AGENTS.md`. For `AGENTS.md`: create it if absent (ask what goes in it; never move the govkit block, D-004), and add a line with only `@AGENTS.md` to `CLAUDE.md` on a yes. Write the choice to `guardrails.agents.instructionFile`.
+2. **Limits.** Suggest `Bash(git push --force*)` and `Bash(git push -f*)`, and `Bash(npm publish*)` for a package. Ask which to declare. Write them to `guardrails.agents.deny`, and, on a yes, add any missing one to `permissions.deny` in `.claude/settings.json` (create the file with only that key if absent; never touch `settings.local.json`). Say why: `CLAUDE.md` asks, a permission rule enforces.
+3. **Markers.** Show the default (`noreply@anthropic.com`, Claude Code's trailer) and ask whether the team uses other agents; add their `Co-authored-by` values to `guardrails.agents.markers.trailers`.
+4. **Write** `templates/scripts/govkit-ai.mjs` to `./scripts/govkit-ai.mjs`, set `enabled: true`, and run `record` (Step 6) so `--upgrade` knows the file.
+5. **Run the doctor** and show the agents line and any token findings. Token findings are advice: offer `tokens.accepted` with a reason for one the team keeps.
 
 ## The tracker module (`/govkit-init tracker`)
 

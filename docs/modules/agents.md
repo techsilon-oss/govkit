@@ -1,0 +1,70 @@
+# Module: agents
+
+The short version is this module's note in [`module.json`](../../module.json), which `/govkit-init` shows before you say yes. This guide has the detail. The design is in [docs/design/ai-agent-governance.md](../design/ai-agent-governance.md).
+
+## What you get
+- **Rules for agents that are checked.** `CLAUDE.md` tells an agent what to do, but it doesn't stop anything. A permission rule in `.claude/settings.json` does. You declare the limits in `govkit.json`, and the doctor checks that each one is in the committed settings file.
+- **Which commits an agent helped write.** `scripts/govkit-ai.mjs <range>` lists each commit in a range and marks the ones with an AI `Co-authored-by` trailer. Claude Code adds that trailer already.
+- **Where personal tokens are used.** The doctor lists the workflows, scripts and agent config files that use or contain a personal access token, with the safer option for each.
+- **One instruction file.** In every repo, the doctor warns when `AGENTS.md` and `CLAUDE.md` both exist and `CLAUDE.md` doesn't import `AGENTS.md`.
+
+Part of [#66](https://github.com/techsilon-oss/govkit/issues/66). A later release adds the stricter PR check for sensitive paths and reads Git AI's line-level notes.
+
+## What it changes outside your repo
+Nothing. The doctor reads only the repo. It never reads `.claude/settings.local.json`, which is personal, and it never prints a token's value.
+
+## Cost
+Nothing.
+
+## Set up
+Run `/govkit-init agents`. It asks:
+1. Which file your agents read: `CLAUDE.md` (the default), or `AGENTS.md` imported by `CLAUDE.md`.
+2. Which limits to declare in `deny`. For example, `Bash(git push --force*)` and `Bash(npm publish*)`. On a yes, it adds them to `.claude/settings.json` too.
+3. Which `Co-authored-by` values mark an AI commit. The default is Claude Code's `noreply@anthropic.com`. Add the markers of other agents your team uses.
+
+It writes `scripts/govkit-ai.mjs` and sets `guardrails.agents.enabled` to `true`.
+
+### Which commits an agent helped write
+```bash
+node scripts/govkit-ai.mjs main..HEAD          # this branch
+node scripts/govkit-ai.mjs v1.2.0..v1.3.0      # one release
+node scripts/govkit-ai.mjs v1.2.0..v1.3.0 --json
+```
+The trailer says "an agent helped with this commit". It doesn't say which lines. A person can remove it, and other agents mark commits in other ways. So the marker list is a setting.
+
+### One instruction file
+Claude Code reads `AGENTS.md` only when there is no `CLAUDE.md`, or when `CLAUDE.md` has a line with only `@AGENTS.md`. With both files and no import, Claude Code reads only `CLAUDE.md`, and gives no error. govkit's rules block stays in `CLAUDE.md`. A later release will offer to move it to `AGENTS.md` (D-004).
+
+### Tokens
+govkit's stance: **warn, don't block**. A long-lived personal token can do anything its owner can, and it outlives the task it was made for. The doctor reports, by file and line:
+
+| Where | What it reports | The safer option |
+|---|---|---|
+| `.github/workflows/*.yml` | no top-level `permissions:` block | set the least the workflow needs, such as `permissions: { contents: read }` |
+| `.github/workflows/*.yml` | a secret whose name suggests a personal token (`GH_PAT`, `PERSONAL_TOKEN`) | the workflow's own `GITHUB_TOKEN` with the least permissions, or a GitHub App token. If a person's token is needed, a fine-grained one with an expiry. |
+| `.mcp.json`, `.claude/settings.json` | a token written in the file | rotate it now, then read it from the environment |
+| `.mcp.json`, `.claude/settings.json`, `package.json` scripts | a variable that names a personal token | the user's own short-lived sign-in (`gh auth`) |
+
+The names that suggest a personal token are `guardrails.agents.tokens.secretNames`. A name matches on whole parts: `PAT` matches `GH_PAT`, not `DEPLOY_PATH`.
+
+These findings are advice. They **never fail `--ci`**. To keep one on purpose, add it to `tokens.accepted` with a reason: `{ "at": ".github/workflows/release.yml:12", "reason": "the release needs a person's token until the App is set up" }`. The doctor then shows it as accepted. Finding secrets leaked in git history is the job of your host's secret scanning.
+
+## Fix a finding
+
+### "agents — not decided (opt-in)"
+Run `/govkit-init agents` to turn it on, or set `guardrails.agents.enabled` to `false` with a `skippedReason`.
+
+### "missing .claude/settings.json permissions.deny entry …"
+A limit you declared isn't in the committed settings file, so nothing enforces it. Add the entry to `permissions.deny` in `.claude/settings.json` and commit the file. Or remove it from `deny` in `govkit.json`. This finding fails `--ci`.
+
+### "missing CLAUDE.md (guardrails.agents.instructionFile)"
+The file your agents read doesn't exist. Create it, or point `instructionFile` at the right one.
+
+### "AGENTS.md and CLAUDE.md both exist, and CLAUDE.md doesn't import AGENTS.md"
+Add a line with only `@AGENTS.md` to `CLAUDE.md`.
+
+### A token finding
+Follow the arrow line: it names the safer option. If you keep it, add it to `tokens.accepted` with a reason.
+
+## Undo
+Set `guardrails.agents.enabled` to `false` with a `skippedReason` in `govkit.json`, and delete `scripts/govkit-ai.mjs`.

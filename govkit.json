@@ -15,6 +15,7 @@
     ".githooks/install-hooks.sh": "skills/govkit-init/templates/githooks/install-hooks.sh",
     "scripts/daily-report/report.mjs": "skills/govkit-init/templates/scripts/daily-report/report.mjs",
     "docs/STANDARDS.md": "skills/govkit-init/templates/docs/STANDARDS.md",
+    "scripts/govkit-ai.mjs": "skills/govkit-init/templates/scripts/govkit-ai.mjs",
     "$comment": "govkit runs its own guardrail files in place, from the templates it ships, instead of keeping a second copy (DEC-003 in docs/PROJECT-HUB.md). Each owned path maps to where the file actually is; the doctor, upgrade.mjs and the sdlc-docs workflow resolve through this map."
   },
   "files": {
@@ -80,7 +81,10 @@
     "trackers": {
       "enabled": true,
       "description": "CLAUDE.md + docs/PROJECT-HUB.md. No PRIORITY-ROADMAP: GitHub issues are govkit's roadmap.",
-      "handoffs": { "archive": "docs/archive/SESSION-HANDOFFS.md", "keep": 5 },
+      "handoffs": {
+        "archive": "docs/archive/SESSION-HANDOFFS.md",
+        "keep": 5
+      },
       "lessons": "docs/LESSONS.md",
       "expects": [
         "CLAUDE.md",
@@ -184,7 +188,6 @@
       "sessionHook": true,
       "$comment": "sessionHook: the plugin's Claude Code hook reminds a session to update the trackers before it ends, when the working branch gained code and no tracker changed; false turns it off for this repo. watchedPaths deliberately excludes docs/ — updating one doc must not mark every other doc stale, or the check cries wolf and gets ignored."
     },
-
     "tracker": {
       "enabled": true,
       "issues": {
@@ -214,6 +217,30 @@
         "effortHours": null,
         "skipQuietDays": true
       }
+    },
+    "agents": {
+      "enabled": true,
+      "description": "AI-agent governance: the instruction file and declared limits, AI-assisted commits, personal-token use.",
+      "expects": [
+        "scripts/govkit-ai.mjs"
+      ],
+      "instructionFile": "CLAUDE.md",
+      "deny": [],
+      "markers": {
+        "trailers": [
+          "noreply@anthropic.com"
+        ]
+      },
+      "tokens": {
+        "secretNames": [
+          "PAT",
+          "PERSONAL",
+          "GH_TOKEN",
+          "GITHUB_PAT"
+        ],
+        "accepted": []
+      },
+      "$comment": "govkit runs the agents module on itself (DEC-003). Every commit here is co-authored with Claude Code, so govkit-ai.mjs marks almost all of them."
     }
   },
   "branches": {

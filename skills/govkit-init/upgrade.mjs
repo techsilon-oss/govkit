@@ -93,6 +93,9 @@ export const OWNED = [
     renamedFrom: { path: ".github/workflows/sdlc-docs.yml", template: ".github/workflows/sdlc-docs.yml" },
   },
   { path: "scripts/govkit-doctor.mjs", template: "scripts/govkit-doctor.mjs", guardrail: null },
+  // AI-agent governance (0.20.0, #66): which commits an agent helped write. Only when the agents
+  // module is on (opt-in, like the tracker).
+  { path: "scripts/govkit-ai.mjs", template: "scripts/govkit-ai.mjs", guardrail: "agents", when: (m) => m?.guardrails?.agents?.enabled === true },
   // govkit's default standard (0.17.0, #61). A house standard adds to it (govkit.json
   // standards.house); the repo doesn't edit this one, so --upgrade can keep it current.
   { path: "docs/STANDARDS.md", template: "docs/STANDARDS.md", guardrail: "trackers" },
