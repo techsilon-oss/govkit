@@ -78,6 +78,7 @@ export function ghRunner(args) {
  *   defaultBranch()   string | null (unknown)
  *   lastCiRun()       { conclusion, branch } | "none" | null (unknown)
  *   mergedSince(date) [{ number, title, base }] | null
+ *   mergeSettings()   { squash, rebase, merge } | null (0.22.0)
  * `run` is injectable for tests.
  */
 export function localHost(cfg, { run = ghRunner } = {}) {
@@ -99,6 +100,18 @@ export function localHost(cfg, { run = ghRunner } = {}) {
       }
       if (!Array.isArray(runs) || !runs.length) return "none";
       return { conclusion: runs[0].conclusion || "in progress", branch: runs[0].headBranch ?? "?" };
+    },
+    // 0.22.0: which merge methods the host allows. A squash or rebase merge done on the server
+    // writes new commits, which carry no Git AI notes. { squash, rebase, merge } | null (unknown).
+    mergeSettings() {
+      const out = run(["repo", "view", "--json", "squashMergeAllowed,rebaseMergeAllowed,mergeCommitAllowed"]);
+      if (out === null) return null;
+      try {
+        const s = JSON.parse(out);
+        return { squash: s.squashMergeAllowed === true, rebase: s.rebaseMergeAllowed === true, merge: s.mergeCommitAllowed === true };
+      } catch {
+        return null;
+      }
     },
     mergedSince(date) {
       const out = run(["pr", "list", "--state", "merged", "--search", `merged:>${date}`, "--limit", "30", "--json", "number,title,baseRefName"]);
@@ -142,6 +155,7 @@ function notBuiltLocal(setting, value) {
     defaultBranch: stub,
     lastCiRun: stub,
     mergedSince: stub,
+    mergeSettings: stub,
     openCount: stub,
   };
 }

@@ -310,7 +310,7 @@
       ]
     },
     {
-      "sha256": "c72ac4b2259ed484979f53cf3359f20d9b62fb6f212cf5676409b149c8b98d55",
+      "sha256": "4fc25ff1256750ae34fe111e4b62f39cb9ebfec298a2de6c0e1de3c94864c277",
       "versions": [
         "0.21.0"
       ]
@@ -610,7 +610,7 @@
       ]
     },
     {
-      "sha256": "4b463b1c02a3af598ba92e9a852fd726f31f790074a889559b3d62d80ab0b73b",
+      "sha256": "379cbc8471c6cef5b47785e400197bf9e8101f359ecb05388efd50e9b15c22d5",
       "versions": [
         "0.21.0"
       ]
@@ -628,7 +628,7 @@
   ],
   "scripts/govkit-ai.mjs": [
     {
-      "sha256": "f9d795d045cef34bcef5bbc857ce2ad5abccdcfb64130b7ff48018585103d6d7",
+      "sha256": "23def2c336771e49c6c6a7ba4e783bee47b31dde9f5f8f18bef948139379cf60",
       "versions": [
         "0.21.0"
       ]

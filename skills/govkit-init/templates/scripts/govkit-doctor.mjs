@@ -29,6 +29,7 @@
  *   node scripts/govkit-doctor.mjs config    # print the manifest as a readable table
  */
 
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
@@ -281,6 +282,33 @@ if (adapterSettings && (manifest.host !== undefined || manifest.tracker !== unde
   for (const p of adapterSettings.problems) {
     console.log(`        ${p.kind === "unknown" ? "❌" : "⚠️ "} ${adapterSettings.describeProblem(p)}`);
     if (p.kind === "unknown") missing.push([p.setting, [`a known value for govkit.json "${p.setting}"`]]);
+  }
+}
+
+// Git AI notes lost at merge (0.22.0, #66): a squash or rebase merge on the host writes new commits
+// without notes, unless Git AI's CI step rewrites them. Advisory; asked only with the agents module
+// on and refs/notes/ai present here. An unknown answer (no gh, no sign-in) says nothing.
+if (manifest.guardrails?.agents?.enabled === true && adapterSettings) {
+  let notes = false;
+  try {
+    execFileSync("git", ["rev-parse", "--verify", "-q", "refs/notes/ai"], { stdio: "ignore" });
+    notes = true;
+  } catch {
+    // no Git AI notes in this clone
+  }
+  if (notes) {
+    try {
+      const { localHost } = await import(new URL("./govkit-adapters.mjs", import.meta.url).href);
+      const m = localHost(adapterSettings).mergeSettings?.();
+      if (m && typeof m === "object" && !m.unsupported && (m.squash || m.rebase)) {
+        const ways = [m.squash && "squash", m.rebase && "rebase"].filter(Boolean).join(" and ");
+        console.log(`  ⚠️  This repo has Git AI notes, and the host allows ${ways} merges: those write new commits without notes,`);
+        console.log("        so the line record is lost at merge unless Git AI's CI step rewrites the notes. (advisory)");
+        console.log(`        ${guide("docs/modules/agents.md#git-ai-notes")}\n`);
+      }
+    } catch {
+      // adapters too old for mergeSettings: nothing to say
+    }
   }
 }
 

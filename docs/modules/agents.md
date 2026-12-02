@@ -10,7 +10,7 @@ The short version is this module's note in [`module.json`](../../module.json), w
 
 - **Stricter review for sensitive paths** (optional). A PR check that needs a second person's approval when certain paths change, always or only when an agent helped.
 
-Part of [#66](https://github.com/techsilon-oss/govkit/issues/66). A later release reads Git AI's line-level notes.
+Part of [#66](https://github.com/techsilon-oss/govkit/issues/66).
 
 ## What it changes outside your repo
 Nothing. The doctor reads only the repo. It never reads `.claude/settings.local.json`, which is personal, and it never prints a token's value.
@@ -33,6 +33,13 @@ node scripts/govkit-ai.mjs v1.2.0..v1.3.0      # one release
 node scripts/govkit-ai.mjs v1.2.0..v1.3.0 --json
 ```
 The trailer says "an agent helped with this commit". It doesn't say which lines. A person can remove it, and other agents mark commits in other ways. So the marker list is a setting.
+
+### Git AI notes
+[Git AI](https://github.com/git-ai-project/git-ai) records which lines an agent wrote, as git notes under `refs/notes/ai`. When a repo has them, `govkit-ai.mjs` reads each commit's note too, and shows its AI lines, human lines, and the agent's tool and model. govkit only reads the notes and never writes them. It reads format v3 (`schema_version` `authorship/3.*`). A note in another format is reported as "unknown-format", never guessed. Lines no key names are untracked, and aren't counted either way.
+
+Notes are local until fetched: `git fetch origin 'refs/notes/ai:refs/notes/ai'`.
+
+**Notes lost at merge.** A squash or rebase merge done on GitHub writes new commits, and those have no notes, unless Git AI's CI step rewrites them. When this clone has notes and the repo allows squash or rebase merges, the doctor says so. It's advice only. Fix it with Git AI's CI step, or allow only merge commits.
 
 ### One instruction file
 Claude Code reads `AGENTS.md` only when there is no `CLAUDE.md`, or when `CLAUDE.md` has a line with only `@AGENTS.md`. With both files and no import, Claude Code reads only `CLAUDE.md`, and gives no error. govkit's rules block stays in `CLAUDE.md`. A later release will offer to move it to `AGENTS.md` (D-004).
