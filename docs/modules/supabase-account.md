@@ -17,7 +17,7 @@ Nothing.
 
 ## Set up
 1. **Fill in `supabase/projects.json`.** It ships with `REPLACE_ME` placeholders, and every command refuses to run until they're real. You can read the refs from any project's dashboard URL. The refs aren't secrets.
-2. Sign in to supabase.com as the account that owns the projects, generate a token at `https://supabase.com/dashboard/account/tokens`, and put `SUPABASE_ACCESS_TOKEN=sbp_...` in `.env`.
+2. Sign in to supabase.com as the account that owns the projects, generate a token at `https://supabase.com/dashboard/account/tokens`, and put `SUPABASE_ACCESS_TOKEN=sbp_...` in `.env`. A **project-scoped** token with read access to the projects in `projects.json` is enough, and is the safer choice (0.14.0 on; older releases needed a token that could list the whole account).
 3. `npm run supabase:whoami`.
 
 ## Fix a finding

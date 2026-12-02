@@ -18,6 +18,11 @@
  * the CLI honours over the global login, and a check before every command that
  * the token can actually see the projects in supabase/projects.json.
  *
+ * The check reads each project in projects.json by its ref (GET /v1/projects/{ref}),
+ * so a project-scoped token, the kind Supabase recommends, passes when it can see
+ * those projects (#51). Listing the whole account (GET /v1/projects) is used only
+ * to show what a wrong token *can* see, and only if the token is allowed to list.
+ *
  * Being pointed at the wrong account now fails loudly, before the command runs,
  * instead of succeeding against the wrong database.
  *
@@ -25,120 +30,169 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const SELF = fileURLToPath(import.meta.url)
+const API = 'https://api.supabase.com/v1'
 
-function fail(message, hint) {
-  console.error(`\n  ✗ ${message}\n`)
-  if (hint) console.error(`${hint}\n`)
-  process.exit(1)
+/** A failure with the message and the hint the user sees. */
+export class Refusal extends Error {
+  constructor(message, hint) {
+    super(message)
+    this.hint = hint
+  }
 }
 
 // --- the token, from .env rather than the machine-wide login -----------------
 
-function tokenFromEnv() {
-  if (process.env.SUPABASE_ACCESS_TOKEN) return process.env.SUPABASE_ACCESS_TOKEN
-  const path = join(ROOT, '.env')
+export function tokenFromEnv(root, env = process.env) {
+  if (env.SUPABASE_ACCESS_TOKEN) return env.SUPABASE_ACCESS_TOKEN
+  const path = join(root, '.env')
   if (!existsSync(path)) return null
   const m = readFileSync(path, 'utf8').match(/^SUPABASE_ACCESS_TOKEN=(.*)$/m)
   return m ? m[1].trim() : null
 }
 
-const token = tokenFromEnv()
-if (!token) {
-  fail(
-    'SUPABASE_ACCESS_TOKEN is not set in .env',
-    `  This repo does not use the machine-wide 'supabase login', so that commands
-  here always run against the right account.
-
-  1. Sign in to supabase.com as the account that owns this project
-  2. https://supabase.com/dashboard/account/tokens -> Generate new token
-  3. Add to .env:   SUPABASE_ACCESS_TOKEN=sbp_...`
-  )
-}
-
 // --- what this repo expects to see ------------------------------------------
 
-const manifestPath = join(ROOT, 'supabase', 'projects.json')
-if (!existsSync(manifestPath)) fail('supabase/projects.json is missing — cannot verify which account this repo belongs to')
-const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
-const expected = Object.entries(manifest.projects).map(([env, p]) => ({ env, ...p }))
+export function loadManifest(root) {
+  const manifestPath = join(root, 'supabase', 'projects.json')
+  if (!existsSync(manifestPath)) throw new Refusal('supabase/projects.json is missing — cannot verify which account this repo belongs to')
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  const expected = Object.entries(manifest.projects).map(([env, p]) => ({ env, ...p }))
 
-// Scaffolded unedited, every ref is a placeholder. Say that plainly rather than
-// reporting "wrong account", which would send someone hunting a real problem.
-if (expected.some(p => String(p.ref).startsWith('REPLACE_ME'))) {
-  fail(
-    'supabase/projects.json still contains placeholder values',
-    `  It was scaffolded as an example and gates nothing until edited.
+  // Scaffolded unedited, every ref is a placeholder. Say that plainly rather than
+  // reporting "wrong account", which would send someone hunting a real problem.
+  if (expected.some(p => String(p.ref).startsWith('REPLACE_ME'))) {
+    throw new Refusal(
+      'supabase/projects.json still contains placeholder values',
+      `  It was scaffolded as an example and gates nothing until edited.
 
   Fill in this project's account, organization and project refs. You can read
   them from the URL of any project in the Supabase dashboard:
   https://supabase.com/dashboard/project/<ref>`
-  )
+    )
+  }
+  return { manifest, expected }
 }
 
 // --- verify before running anything -----------------------------------------
 
-async function verify() {
-  const res = await fetch('https://api.supabase.com/v1/projects', { headers: { Authorization: `Bearer ${token}` } })
+/**
+ * Read each expected project by its ref. Returns { live, orgMismatch } where live
+ * maps ref -> the project as the API returns it. Throws a Refusal when the token is
+ * rejected, the API can't be reached, or any expected project can't be seen.
+ */
+export async function verify({ token, manifest, expected, fetchImpl = fetch }) {
+  const get = path => fetchImpl(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } })
+  const live = new Map()
+  const missing = []
 
-  if (res.status === 401) {
-    fail(
-      'Supabase rejected the token in .env (401)',
-      '  It may have been revoked, or copied incompletely. Generate a new one at\n  https://supabase.com/dashboard/account/tokens'
-    )
+  for (const p of expected) {
+    const res = await get(`/projects/${encodeURIComponent(p.ref)}`)
+    if (res.status === 401) {
+      throw new Refusal(
+        'Supabase rejected the token in .env (401)',
+        '  It may have been revoked, or copied incompletely. Generate a new one at\n  https://supabase.com/dashboard/account/tokens'
+      )
+    }
+    if (res.status === 403 || res.status === 404) {
+      missing.push(p)
+      continue
+    }
+    if (!res.ok) throw new Refusal(`Could not reach the Supabase management API (HTTP ${res.status})`)
+    live.set(p.ref, await res.json())
   }
-  if (!res.ok) fail(`Could not reach the Supabase management API (HTTP ${res.status})`)
-
-  const visible = await res.json()
-  const refs = new Set(visible.map(p => p.ref))
-  const missing = expected.filter(p => !refs.has(p.ref))
 
   if (missing.length > 0) {
-    const sample = visible
-      .slice(0, 6)
-      .map(p => `      ${p.name}  (${p.ref})`)
-      .join('\n')
-    fail(
+    // What the token *can* see, to help spot the account it belongs to. A
+    // project-scoped token may not list the account; then say so instead.
+    let sample = '      (this token is not allowed to list the account\'s projects)'
+    const list = await get('/projects').catch(() => null)
+    if (list?.ok) {
+      const visible = await list.json()
+      sample = visible.slice(0, 6).map(v => `      ${v.name}  (${v.ref})`).join('\n') || '      (no projects)'
+    }
+    throw new Refusal(
       `The token in .env cannot see this repo's projects — it belongs to a different account`,
       `  Expected (per supabase/projects.json, account ${manifest.account}):
 ${missing.map(p => `      ${p.name}  (${p.ref})`).join('\n')}
 
   This token can see:
-${sample || '      (no projects)'}
+${sample}
 
-  Generate a token from the account that owns these projects and replace
-  SUPABASE_ACCESS_TOKEN in .env.`
+  Generate a token from the account that owns these projects (a project-scoped
+  token with read access to them is enough) and replace SUPABASE_ACCESS_TOKEN in .env.`
     )
   }
 
-  return { visible, expected }
+  // A project in another organization than projects.json names is worth a line,
+  // not a refusal: the token can see the project, which is what the check is for.
+  const orgMismatch = manifest.organization
+    ? expected.filter(p => {
+        const org = live.get(p.ref)?.organization_id
+        return org && org !== manifest.organization
+      })
+    : []
+
+  return { live, orgMismatch }
+}
+
+/** The whoami report, as lines. */
+export function whoamiLines({ manifest, expected, live, orgMismatch }) {
+  const lines = ['', `  account       ${manifest.account}`, `  organization  ${manifest.organization}`, '']
+  for (const p of expected) {
+    const v = live.get(p.ref)
+    lines.push(`  ${p.env.padEnd(5)} ${p.name.padEnd(16)} ${p.ref}  ${v?.status ?? 'not visible'}`)
+  }
+  for (const p of orgMismatch) {
+    lines.push('', `  ⚠ ${p.name} (${p.ref}) is in organization ${live.get(p.ref).organization_id}, not ${manifest.organization} as projects.json says.`)
+  }
+  lines.push(
+    '',
+    '  Token verified against these projects. CLI commands from this repo',
+    '  will use it regardless of the machine-wide supabase login.',
+    ''
+  )
+  return lines
 }
 
 // --- commands ----------------------------------------------------------------
 
-const args = process.argv.slice(2)
+/** Quote one argument for the shell, so it is passed, never executed. */
+export const quote = a => {
+  const s = String(a)
+  if (/^[\w.@/:=-]+$/.test(s)) return s
+  // Inside double quotes a POSIX shell still expands $, `, \ and ".
+  return `"${s.replace(/(["\\$`])/g, '\\$1')}"`
+}
 
-if (args[0] === '--whoami' || args.length === 0) {
-  const { visible } = await verify()
-  console.log('')
-  console.log(`  account       ${manifest.account}`)
-  console.log(`  organization  ${manifest.organization}`)
-  console.log('')
-  for (const p of expected) {
-    const live = visible.find(v => v.ref === p.ref)
-    console.log(`  ${p.env.padEnd(5)} ${p.name.padEnd(16)} ${p.ref}  ${live ? live.status : 'not visible'}`)
+async function main() {
+  const root = join(dirname(SELF), '..')
+  const token = tokenFromEnv(root)
+  if (!token) {
+    throw new Refusal(
+      'SUPABASE_ACCESS_TOKEN is not set in .env',
+      `  This repo does not use the machine-wide 'supabase login', so that commands
+  here always run against the right account.
+
+  1. Sign in to supabase.com as the account that owns this project
+  2. https://supabase.com/dashboard/account/tokens -> Generate new token
+  3. Add to .env:   SUPABASE_ACCESS_TOKEN=sbp_...`
+    )
   }
-  console.log('')
-  console.log('  Token verified against these projects. CLI commands from this repo')
-  console.log('  will use it regardless of the machine-wide supabase login.')
-  console.log('')
-} else {
+  const { manifest, expected } = loadManifest(root)
+  const args = process.argv.slice(2)
 
-  await verify()
+  if (args[0] === '--whoami' || args.length === 0) {
+    const result = await verify({ token, manifest, expected })
+    console.log(whoamiLines({ manifest, expected, ...result }).join('\n'))
+    return
+  }
+
+  await verify({ token, manifest, expected })
 
   // Pass everything through, with the repo's token in the environment.
   //
@@ -147,12 +201,6 @@ if (args[0] === '--whoami' || args.length === 0) {
   // instead of escaping it, so an argument containing shell syntax gets executed.
   // A shell is still needed on Windows (npx is a .cmd), so we build one command
   // string and quote every argument ourselves.
-  const quote = a => {
-    const s = String(a)
-    if (/^[\w.@/:=-]+$/.test(s)) return s
-    // Inside double quotes a POSIX shell still expands $, `, \ and ".
-    return `"${s.replace(/(["\\$`])/g, '\\$1')}"`
-  }
   const command = ['npx', '--yes', 'supabase', ...args].map(quote).join(' ')
 
   const [shellPath, shellArgs] =
@@ -166,5 +214,19 @@ if (args[0] === '--whoami' || args.length === 0) {
   })
   child.on('exit', code => {
     process.exitCode = code ?? 0
+  })
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === SELF) {
+  // process.exitCode, never process.exit(): exiting while fetch's handles are
+  // still closing aborts Node 24 on Windows (libuv "UV_HANDLE_CLOSING", #51).
+  main().catch(e => {
+    if (e instanceof Refusal) {
+      console.error(`\n  ✗ ${e.message}\n`)
+      if (e.hint) console.error(`${e.hint}\n`)
+    } else {
+      console.error(`\n  ✗ ${e.message}\n`)
+    }
+    process.exitCode = 1
   })
 }
