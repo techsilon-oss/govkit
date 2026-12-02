@@ -228,7 +228,11 @@ A plugin update reaches the skills and the session hook at once. It does **not**
 4. For each file it lists, read the diff and answer yes or no.
 5. Read `git diff`, then commit the upgrade as one change.
 
-Each file govkit owns is **current**, **outdated** (the same as an older release, so safe to replace) or **edited** (it matches no release). An edited file defaults to no. When you say no, the diff is saved to `.git/govkit/upgrade-<name>.diff`, so you can take only the lines you want.
+Each file govkit owns is **current**, **outdated** (the same as an older release, so safe to replace) or **edited** (it matches no release). An edited file defaults to no. The upgrade lists the lines of yours that replacing it would lose, or says it loses nothing. When you say no, the diff is saved to `.git/govkit/upgrade-<name>.diff`, so you can take only the lines you want.
+
+The upgrade also tells you what it leaves to you:
+- **The release notes to read.** If you skip releases, it links each [docs/UPGRADING.md](docs/UPGRADING.md) section between your version and the new one.
+- **A REVIEW list.** These are files that are not govkit's but still name an old script or path, with file and line. The upgrade does not change them. Fix them yourself, or add them to `oldNames.ignore` in `govkit.json`.
 
 **Common problems.**
 - If `--upgrade` refuses because the tree is not clean, commit or stash first.

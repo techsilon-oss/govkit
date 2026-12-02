@@ -9,11 +9,11 @@ last checked 2026-12-02
 - **Stage:** live. Public on GitHub, installed from the marketplace (`claude plugin install govkit --marketplace techsilon-oss/govkit`).
 - **Released:** the latest `v*` tag; `CHANGELOG.md` has the history.
 - **Health:** `npm test`, and CI on every PR (`.github/workflows/ci.yml`). `main` is protected: a PR and green **Validate and test**, **DCO sign-off** and **Plain words** are required. `v*` tags can't be moved or deleted (ruleset).
-- **Last session:** D-002 decided (DEC-008, #72): GitHub stays the default; the code host and the tracker go behind adapters. Opened #64 to #71. Shipped 0.14.0 (#73): #64 (adapters), #63 (session fallback), #51 (Supabase project-scoped tokens), #68 (product research). #15 rewritten (Jira as an add-on); #60 and #63 triaged.
+- **Last session:** shipped 0.14.0 (#73: adapters, #63, #51, #68) and 0.15.0 (#76: #47 and #48, design notes for #66 and #67, the README rewritten as a plain feature list). 0.16.0 (#29 + #60, breaking) is on `feat/remove-aliases`. Kit README PRs are open in docs-kit, qa-kit, release-gate-kit and gh-runner-kit.
 - **Standing setup:** govkit runs its own weekly status report on the pinned issue #41 (Mondays ~07:00 UTC, `skipQuietDays`) and tracks its work with the tracker (register #38; categories now/next/later/triage). The e2e repo `jisujit/govkit-e2e` is kept, its schedule disabled (enable, run, disable for each manual test).
 - **Now:** nothing labelled `now` since #51 closed; the next pick is the owner's.
-- **Next, in order:** #47 (Before work / Before release steps), #48 (close: archive handoffs, record lessons), #61 (govkit default standard; a house standard adds to it), #29 (alias removal, due: the date has passed).
-- **Also next, order not set yet:** #65 (kit family, with #61), #66 (AI-agent governance), #67 (audit evidence pack); both have the #68 findings as comments. #60 (`--upgrade` renames, with #29).
+- **Next, in order:** 0.16.0 (#29 alias removal + #60 upgrade report), then #61 (govkit default standard; a house standard adds to it).
+- **Also next, order not set yet:** #65 (kit family, with #61), #66 (AI-agent governance), #67 (audit evidence pack). #66 and #67 have design notes in `docs/design/` and wait on owner decisions D-003 to D-010 in #38.
 - **Later:** #69 (Azure DevOps; needs the owner action in #38), #70 (delivery metrics), #71 (security kit). #15 and #25 are ideas.
 
 ## Key Decisions Log
@@ -80,3 +80,6 @@ last checked 2026-12-02
 - #29's date has passed: the next minor release removes the aliases, after checking that no consumer still uses them.
 - Shipped 0.14.0 (#73): #64 adapters (`scripts/govkit-adapters.mjs`, `host`/`tracker` settings, owned files can require each other in `--upgrade`, an upgrade test from 0.13.2), #63, #51 (not yet run with a real project-scoped token), #68 (`docs/research/products-2026-12.md`; findings posted on #66 and #67). Merged #72 (DEC-008).
 - Lesson: the auto-mode classifier blocks force-pushes, even to a feature branch, and pushing a release tag. Add follow-up commits instead of rewriting; the maintainer runs or approves the tag push.
+- Shipped 0.15.0 (#76, tagged and released): #47, #48 (handoff archive, `docs/LESSONS.md`), design notes for #66 and #67 (open questions are D-003 to D-010 in #38), the README rewritten as a plain feature list with the kit family. Opened README PRs in the four kits.
+- Read-only check before #29: no consumer repo runs the `sdlc-docs:*` aliases from CI; pre-0.8 repos still run the real old runner, which `--upgrade` renames.
+- 0.16.0 on `feat/remove-aliases`: #29 (aliases removed; `package.json#scripts` upgrade item; doctor `--ci` fails where an old name runs) and #60 (REVIEW list, lines an edited file would lose, UPGRADING sections to read). main was merged in with `-s ours`, since its tree equalled the branch's squashed 0.15.0 commit.

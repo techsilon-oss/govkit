@@ -11,7 +11,6 @@ import { test } from "node:test";
 import {
   SCRIPT_RENAMES,
   TEMPLATES,
-  aliasFor,
   apply,
   check,
   packagePlan,
@@ -44,9 +43,10 @@ test("a 0.7.0 repo: both renames pending, matched to their release, with the pac
   assert.ok(runner.versions.includes("0.7.0"));
   assert.equal(status(r, WORKFLOW), "rename");
   assert.equal(r.packageJson.status, "migrate");
+  // 0.16.0 (#29): renamed in place, no alias left behind.
   assert.deepEqual(
-    r.packageJson.changes.map((c) => c.key),
-    ["docsync:audit", "sdlc-docs:audit", "docsync:gate", "sdlc-docs:gate", "docsync:report", "sdlc-docs:report"],
+    r.packageJson.changes.map((c) => [c.key, c.rename]),
+    [["sdlc-docs:audit", "docsync:audit"], ["sdlc-docs:gate", "docsync:gate"], ["sdlc-docs:report", "docsync:report"]],
   );
 });
 
@@ -64,12 +64,12 @@ test("apply moves both files, migrates package.json and govkit.json, and a secon
 
   const scripts = json(root, "package.json").scripts;
   for (const [oldKey, newKey] of Object.entries(SCRIPT_RENAMES)) {
-    assert.equal(scripts[oldKey], aliasFor(newKey), `${oldKey} is the exact alias`);
+    assert.equal(scripts[oldKey], undefined, `${oldKey} is renamed, with no alias (0.16.0)`);
     assert.match(scripts[newKey], /node scripts\/govkit-docsync\.mjs /);
   }
   assert.equal(scripts["release-gate"], JSON.parse(pkgBefore).scripts["release-gate"], "other scripts untouched");
-  // Line-level edit: the file kept its own layout (each changed key still on its own line).
-  assert.equal(read(root, "package.json").split("\n").length, pkgBefore.split("\n").length + 3);
+  // Line-level edit: the file kept its own layout (each key renamed on its own line).
+  assert.equal(read(root, "package.json").split("\n").length, pkgBefore.split("\n").length);
 
   const docSync = json(root, "govkit.json").guardrails["doc-sync"];
   assert.ok(docSync.expects.includes(RUNNER) && docSync.expects.includes(WORKFLOW));
@@ -323,16 +323,4 @@ test("the history index holds every release's block template, the current one in
   const blocks = hist["CLAUDE.md#block"];
   assert.ok(blocks.some((b) => b.template === current && b.versions.includes(hist.$releases.at(-1))));
   assert.ok(blocks.some((b) => b.versions.includes("0.5.0")));
-});
-
-// ------------------------------------------------------------------ the aliases
-
-test("the /sdlc and /sdlc-docs aliases exist for one version and name their new skill", () => {
-  const alias = (n) => readFileSync(join(GOVKIT, `skills/${n}/SKILL.md`), "utf-8");
-  assert.match(alias("sdlc"), /^name: sdlc$/m);
-  assert.match(alias("sdlc"), /\.\.\/govkit-session\/SKILL\.md/);
-  assert.match(alias("sdlc-docs"), /^name: sdlc-docs$/m);
-  assert.match(alias("sdlc-docs"), /\.\.\/govkit-docsync\/SKILL\.md/);
-  // Kept longer than 0.8.0 first said (extended in 0.9.0): a date, not a version number.
-  for (const n of ["sdlc", "sdlc-docs"]) assert.match(alias(n), /removed in the first minor release on or after 2026-11-28/);
 });

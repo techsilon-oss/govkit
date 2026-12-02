@@ -67,10 +67,10 @@ That is the repo's own docs-kit, so it is **not pre-approved**: run it with the 
 
 The script lists every reference to a name govkit renamed in 0.8.0, with file and line: `/sdlc` (now `/govkit-session`), `/sdlc-docs` (now `/govkit-docsync`), the `sdlc-docs:*` npm scripts (now `docsync:*`), `scripts/sdlc-docs.mjs` and `sdlc-docs.yml`. It searches `CLAUDE.md`, `docs/`, `.github/` and the git hooks; `CHANGELOG.md` is history and is skipped.
 
-- **Report them, and say which matter most:** a CI step running `npm run sdlc-docs:*` breaks when the first minor release on or after 2026-11-28 removes the alias.
+- **Report them, and say which matter most:** a line marked ❌ (a workflow, a git hook or a `package.json` script that runs an old name) no longer works since 0.16.0 removed the aliases, and fails `--ci`.
 - A repo with **its own** `.claude/skills/sdlc/` (or `sdlc-docs/`) is not told about that skill name: its mentions are of its own skill, which is the reason govkit renamed.
 - A reference kept on purpose goes in `govkit.json` → `"oldNames": { "ignore": ["path/glob/**", "file:line"] }`.
-- Warnings only in 0.8.0. From the first minor release on or after 2026-11-28, govkit-only names (the npm scripts, the runner, the workflow file) fail `--ci`; skill-name mentions never do.
+- A mention in a doc or in `CLAUDE.md` is a warning, never a failure. So is `/sdlc` or `/sdlc-docs` anywhere: the name may be the project's own.
 
 ## When no manifest exists
 

@@ -377,8 +377,8 @@ if (existsSync(SESSION_FILE)) {
 /**
  * govkit 0.8.0 renamed /sdlc -> /govkit-session, /sdlc-docs -> /govkit-docsync, the runner
  * scripts/sdlc-docs.mjs -> scripts/govkit-docsync.mjs, its workflow file, and the sdlc-docs:* npm
- * scripts -> docsync:*. The old ones keep working until the first minor release on or after 2026-11-28 (extended in 0.9.0, which first planned to remove them). Listed here with file and line so a
- * repo can fix its own docs and CI first.
+ * scripts -> docsync:*. 0.16.0 removed the old names (#29). Listed here with file and line so a
+ * repo can fix its own docs and CI.
  *
  * Two kinds. govkit-only names (the scripts, the runner, the workflow file) are always listed. The
  * skill names /sdlc and /sdlc-docs are listed only when the repo has no skill of its own by that
@@ -428,14 +428,30 @@ for (const file of scanned) {
     for (const h of hits) if (!ignored(file, i + 1)) oldNames.push({ file, line: i + 1, ...h });
   });
 }
+// A package.json script whose value runs an old name breaks when run. Its line, for the report.
+const pkgText = existsSync("package.json") ? readFileSync("package.json", "utf-8") : "";
+for (const [key, value] of Object.entries(pkg.scripts ?? {})) {
+  if (typeof value !== "string") continue;
+  for (const [re, what] of GOVKIT_ONLY) {
+    if (!re.test(value)) continue;
+    const line = pkgText.split("\n").findIndex((l) => l.includes(JSON.stringify(key))) + 1;
+    if (!ignored("package.json", line)) oldNames.push({ file: "package.json", line, what: `${what}, run by "${key}"`, govkitOnly: true });
+  }
+}
+// 0.16.0 removed the aliases (#29). A govkit-only name where something runs it (a workflow, a git
+// hook, a package.json script) now fails: it no longer works. In a doc it is only a warning, and
+// so is /sdlc or /sdlc-docs anywhere: the name may be the project's own.
+const runs = (o) => o.govkitOnly && (o.file === "package.json" || /^\.git(hub|hooks)\//.test(o.file) || o.file.startsWith(`${hooksPath()}/`));
+const broken = oldNames.filter(runs);
 if (oldNames.length) {
-  console.log(`  ⚠️  Old names, renamed in govkit 0.8.0 (they keep working until the first minor release on or after 2026-11-28):`);
-  for (const o of oldNames) console.log(`        ${o.file}:${o.line}  ${o.what}`);
-  console.log(`        fix: ${guide("docs/UPGRADING.md#07--08")}`);
+  console.log(`  ⚠️  Old names, renamed in govkit 0.8.0 (their aliases were removed in 0.16.0):`);
+  for (const o of oldNames) console.log(`        ${runs(o) ? "❌" : "  "} ${o.file}:${o.line}  ${o.what}`);
+  console.log(`        fix: ${guide("docs/UPGRADING.md#015--016")}`);
   console.log(
     `\n  /govkit-init --upgrade moves the files and scripts; fix the rest by hand. To keep a\n` +
       `  reference on purpose, add "path" or "path:line" to oldNames.ignore in ${MANIFEST}.\n`,
   );
+  if (broken.length) console.log(`  ❌ ${broken.length} of them would run a name that no longer exists: --ci fails on these.\n`);
 }
 
-process.exit(process.argv.includes("--ci") && missing.length > 0 ? 1 : 0);
+process.exit(process.argv.includes("--ci") && (missing.length > 0 || broken.length > 0) ? 1 : 0);
