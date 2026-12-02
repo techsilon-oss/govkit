@@ -152,6 +152,21 @@ if (process.argv.includes("config")) {
 const ok = [];
 const skipped = [];
 const missing = [];
+
+const ADAPTERS = "scripts/govkit-adapters.mjs";
+/** Where an owned file is, through govkit.json `paths` (a refused value counts as not there). */
+const at = (f) => {
+  const p = manifest.paths?.[f];
+  return p === undefined ? f : confined(p) ? null : p;
+};
+function importsAdapters(f) {
+  const p = at(f);
+  try {
+    return p !== null && /govkit-adapters\.mjs/.test(readFileSync(p, "utf-8"));
+  } catch {
+    return false;
+  }
+}
 // Opt-in modules not decided yet: a notice, never a failure, so --ci stays green in every repo that
 // upgraded before choosing (enabled: null, or no entry at all).
 const OPT_IN = ["tracker"];
@@ -191,6 +206,14 @@ for (const [name, g] of guardrails) {
     if (delivery === "github-issue" && !Number.isInteger(g.report.issue)) absentFiles.push("the status issue's number (guardrails.tracker.report.issue)");
   }
 
+  // A script from 0.14.0 on imports the adapters next to it (#64); without them it fails at once.
+  // Asked only of a script that imports them, so a repo still on older scripts gets no finding.
+  const needsAdapters = { "docs-sync-check": "scripts/docs-sync-check.mjs", tracker: g.report?.enabled === true ? "scripts/daily-report/report.mjs" : null }[name];
+  if (needsAdapters && importsAdapters(needsAdapters)) {
+    const a = absent(ADAPTERS);
+    if (a) absentFiles.push(`${a} (${needsAdapters} imports it)`);
+  }
+
   if (absentFiles.length === 0 && absentScripts.length === 0) {
     ok.push(name);
   } else {
@@ -217,6 +240,24 @@ for (const [name, items] of missing) {
 for (const name of undecided) {
   console.log(`  ℹ️  ${name} — not decided (opt-in): run /govkit-init ${name} to turn it on or record "no"`);
   if (fixLink(name)) console.log(fixLink(name));
+}
+
+// Where the code lives and where the work is recorded (DEC-008, #64). GitHub when not set. The
+// known values come from the adapters next to this script; an older copy without them checks
+// nothing here rather than guess.
+let adapterSettings = null;
+try {
+  const { settings, describeProblem } = await import(new URL("./govkit-adapters.mjs", import.meta.url).href);
+  adapterSettings = { ...settings(manifest), describeProblem };
+} catch {
+  // no adapters next to the doctor: a repo on scripts older than 0.14.0
+}
+if (adapterSettings && (manifest.host !== undefined || manifest.tracker !== undefined || adapterSettings.problems.length)) {
+  console.log(`  🔌 host: ${adapterSettings.host} · tracker: ${adapterSettings.tracker}`);
+  for (const p of adapterSettings.problems) {
+    console.log(`        ${p.kind === "unknown" ? "❌" : "⚠️ "} ${adapterSettings.describeProblem(p)}`);
+    if (p.kind === "unknown") missing.push([p.setting, [`a known value for govkit.json "${p.setting}"`]]);
+  }
 }
 
 console.log(

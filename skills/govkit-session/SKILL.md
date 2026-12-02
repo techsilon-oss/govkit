@@ -35,6 +35,12 @@ Give a current-state read. **Ground truth first, prose second — that order is 
 
 > If `scripts/docs-sync-check.mjs` is absent, this project predates it or opted out. Check `govkit.json`; run `/govkit-doctor` to see what else is missing.
 
+> **If `package.json` has no `release:status` script** (step 3), don't let npm fail with `Missing script`. The scripts come from the `versioning` guardrail. Check `govkit.json` → `guardrails.versioning`:
+> - **Off, with a reason:** skip the step and say it was skipped on purpose, with the reason. If `CLAUDE.md` names a replacement (some repos check their version another way), run that.
+> - **No `govkit.json`, or no `versioning` entry:** report it as a finding, "versioning guardrail not installed", and point at `/govkit-doctor` and `/govkit-init`.
+>
+> Either way, still answer step 3's question by hand: the `version` in `package.json`; the newest `v*` tag on the release branch, `git describe --tags --abbrev=0 origin/<release-branch>`; and the work not yet released, `git log --oneline origin/<release-branch>..origin/<working-branch>`. The same applies to `release:tag` at close and `release:bump` in the merge flow: when the script is missing, say which manual step replaces it (`git tag v<version> <merge-commit>` then `git push origin v<version>`; edit `version` by hand). Never skip a release tag silently.
+
 ## /govkit-session <task> — development cycle
 
 1. **Plan.** Restate the task; identify the files to touch. Enter plan mode for non-trivial work (3+ files or an architectural decision).
@@ -69,7 +75,7 @@ The govkit session hook enforces this: when the working branch gained code in th
 
 After a merge, before ending the session:
 
-1. **If a release merged, tag it:** `npm run release:tag`, then `npm run release:status` should be clean.
+1. **If a release merged, tag it:** `npm run release:tag`, then `npm run release:status` should be clean. No such scripts? See the note under `/govkit-session status`: tag by hand and say so.
 2. **Close the issue** with a one-line, business-language summary: `gh issue close <n> --comment "..."`. **With the tracker module on**, use its format, which 0.12.0's daily report reads:
    ```
    Completed: <one or two plain sentences: what the user gains. No file names.>

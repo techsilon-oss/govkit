@@ -134,8 +134,10 @@ test("apply replaces only the named file, keeps the exec bit, and records it", (
   git(root, "update-index", "--chmod=+x", ".githooks/pre-push");
   git(root, "commit", "-qm", "exec");
 
-  const r = apply(["scripts/docs-sync-check.mjs", ".githooks/pre-push"], root);
+  // docs-sync-check imports the adapters from 0.14.0 on, so the two are upgraded together.
+  const r = apply(["scripts/govkit-adapters.mjs", "scripts/docs-sync-check.mjs", ".githooks/pre-push"], root);
   assert.equal(status(r, "scripts/docs-sync-check.mjs"), "current");
+  assert.equal(status(r, "scripts/govkit-adapters.mjs"), "current");
   assert.equal(readFileSync(join(root, "scripts/supabase.mjs"), "utf-8"), supabaseBefore);
   assert.equal(status(r, "scripts/supabase.mjs"), "outdated");
   assert.match(git(root, "ls-files", "-s", ".githooks/pre-push"), /^100755 /);

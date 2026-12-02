@@ -126,6 +126,19 @@ A release that renames something also moves the file, and tells you what else ch
 
 **Running govkit's files from somewhere else?** Map each owned path to where the file is, in `govkit.json` `paths` (for example `"scripts/docs-sync-check.mjs": "tools/docs-sync-check.mjs"`). The doctor, `--upgrade` and the doc-sync workflow all look there. A value must stay inside the repo: absolute paths, `..` that climbs out, and symlinks that leave are refused. Whether or not you use `paths`, `--upgrade` writes only regular files: an owned file that is a symlink, or sits in a symlinked directory, is refused. govkit itself uses this to run its guardrails straight from its templates.
 
+**Files that need each other.** From 0.14.0, `scripts/docs-sync-check.mjs` and the status report import `scripts/govkit-adapters.mjs`. `--upgrade` offers them together and refuses to write one without the other, or to `paths` them into places where the import can't find the adapters.
+
+## Where your code and work live
+
+govkit's scripts ask for facts ("the default branch", "the open work items") and post the status report through **adapters**, in `scripts/govkit-adapters.mjs`. Two settings in `govkit.json` choose them (DEC-008):
+
+| Setting | Means | Values |
+|---|---|---|
+| `host` | Where the code and CI live | `github` (default) · `azure-devops` (planned, #69) |
+| `tracker` | Where the work is recorded | `github` (default) · `azure-boards` (planned, #69) |
+
+Leave both out to use GitHub, as every repo did before 0.14.0. A value that is planned but not built yet makes the ground truth show "unknown" and the status report stop with a plain message; `/govkit-doctor` reports it. Jira, as a business-facing view on top of any tracker, is #15.
+
 ## What it scaffolds
 
 **All modules are installed by default**, and `/govkit-init` shows each one's note before you say yes. Excluding one takes `--skip <name>` and a recorded reason, so a gap is always a decision you can point at — never an oversight.
