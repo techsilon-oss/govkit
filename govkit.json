@@ -75,6 +75,8 @@
     "trackers": {
       "enabled": true,
       "description": "CLAUDE.md + docs/PROJECT-HUB.md. No PRIORITY-ROADMAP: GitHub issues are govkit's roadmap.",
+      "handoffs": { "archive": "docs/archive/SESSION-HANDOFFS.md", "keep": 5 },
+      "lessons": "docs/LESSONS.md",
       "expects": [
         "CLAUDE.md",
         "docs/PROJECT-HUB.md"

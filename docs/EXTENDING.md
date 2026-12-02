@@ -4,13 +4,15 @@ Some steps only your repo needs: check the database migration status before work
 
 ## The file
 
-`.govkit/session.md`, committed in your repo. Three sections, one per point:
+`.govkit/session.md`, committed in your repo. Five sections, one per point. Each section is optional.
 
-| Section | When it runs |
-|---|---|
-| `## On start` | `/govkit-session status`, after the standard status read |
-| `## Before commit` | in `/govkit-session <task>`, before the agent commits |
-| `## On close` | `/govkit-session close`, after the standard checklist |
+| Section | When it runs | Use it for |
+|---|---|---|
+| `## On start` | `/govkit-session status`, after the standard status read | Facts the session needs first: migration status, a runbook to read |
+| `## Before work` | in `/govkit-session <task>`, after the plan, before any code (0.15.0) | Planning checks: read the brand terms, list the artifacts the change needs |
+| `## Before commit` | in `/govkit-session <task>`, before the agent commits | Lint, type checks, contract tests |
+| `## Before release` | before the agent opens a release PR to `main`, after the CI-fallback check (0.15.0) | A doc-sync dry run, a database snapshot before a release with a migration |
+| `## On close` | `/govkit-session close`, after the standard checklist | Docs to update at the end |
 
 Under each, a step is either:
 - **a command:** a fenced block marked `sh`, `bash` or `shell`. One block is one step, run as written, through the agent's normal Bash tool (your Claude Code permissions apply). **If it exits non-zero, the remaining steps for that point stop**, and the session reports a failed check, as for a failing test.
@@ -31,10 +33,20 @@ Other `##` sections are ignored (and reported by `/govkit-doctor`), so you can k
 npm run db:status
 ```
 
+## Before work
+
+- Read `docs/BRAND-TERMS.md` before writing any text a user sees.
+
 ## Before commit
 
 ```sh
 npm run lint && npm run typecheck
+```
+
+## Before release
+
+```sh
+npm run db:snapshot
 ```
 
 ## On close
@@ -42,9 +54,9 @@ npm run lint && npm run typecheck
 - If anything under `src/api/` changed, update `docs/API.md` in the same PR.
 ````
 
-## "Before commit" is not a git hook
+## "Before commit" and "Before release" are not git hooks
 
-**It runs only when the agent commits as part of `/govkit-session`.** A commit made by hand, in an IDE, or by an agent working outside `/govkit-session`, skips it. It's a convenience for agent sessions, not enforcement.
+**They run only when the agent commits, or opens a release PR, as part of `/govkit-session`.** A commit made by hand, in an IDE, or by an agent working outside `/govkit-session`, skips it. It's a convenience for agent sessions, not enforcement.
 
 For a check that must hold on **every** commit or push, use a git hook (`.githooks/`, which govkit's pre-push hook already lives in and `npm run prepare` activates) or CI. For example, run `npm run lint` from a `pre-commit` hook, or as a required check in your workflow.
 

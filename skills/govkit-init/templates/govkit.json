@@ -34,7 +34,10 @@
     "trackers": {
       "enabled": true,
       "description": "CLAUDE.md + docs/PROJECT-HUB.md + docs/PRIORITY-ROADMAP.md",
-      "expects": ["CLAUDE.md", "docs/PROJECT-HUB.md", "docs/PRIORITY-ROADMAP.md"]
+      "expects": ["CLAUDE.md", "docs/PROJECT-HUB.md", "docs/PRIORITY-ROADMAP.md"],
+      "handoffs": { "archive": "docs/archive/SESSION-HANDOFFS.md", "keep": 5 },
+      "lessons": "docs/LESSONS.md",
+      "$comment": "/govkit-session close keeps the newest `keep` Session Handoff entries in the hub and moves older ones to `handoffs.archive`, and adds L-NNN entries to `lessons`. Remove either key to turn that step off."
     },
 
     "release-gate": {

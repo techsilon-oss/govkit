@@ -160,3 +160,61 @@ test("the doctor lists the project steps, with commands, and whether this machin
   out = doctor();
   assert.match(out, /from \.govkit\/session\.md: trusted on this machine/);
 });
+
+// ------------------------------------------------------------------ Before work, Before release (#47)
+
+const FIVE = [
+  "## On start",
+  "- a",
+  "## Before work",
+  "- Read `docs/BRAND-TERMS.md` first.",
+  "```sh",
+  "node scripts/list-artifacts.mjs",
+  "```",
+  "## Before commit",
+  "- c",
+  "## Before release",
+  "```shell",
+  "npm run db:snapshot",
+  "```",
+  "## On close",
+  "- e",
+  "",
+].join("\n");
+
+test("Before work and Before release are points like the others, in session order", () => {
+  const { points, unknown } = parse(FIVE);
+  assert.deepEqual(Object.keys(points), ["on-start", "before-work", "before-commit", "before-release", "on-close"]);
+  assert.deepEqual(points["before-work"], [
+    { kind: "text", body: "Read `docs/BRAND-TERMS.md` first." },
+    { kind: "command", body: "node scripts/list-artifacts.mjs" },
+  ]);
+  assert.deepEqual(points["before-release"], [{ kind: "command", body: "npm run db:snapshot" }]);
+  assert.deepEqual(unknown, []);
+});
+
+test("Before work and Before release give nothing until the file is trusted, like every point", () => {
+  const root = repo(FIVE);
+  assert.equal(steps("before-work", root), null);
+  assert.equal(cli(root, "steps", "before-release").code, 3);
+  trust(root);
+  assert.equal(steps("before-work", root).length, 2);
+  assert.match(cli(root, "steps", "before-release").out, /\[command\]\s+npm run db:snapshot/);
+});
+
+test("the doctor lists Before work and Before release, not as unknown sections", () => {
+  const root = repo(FIVE);
+  writeFileSync(join(root, "govkit.json"), JSON.stringify({ guardrails: {} }));
+  const out = execFileSync("node", [join(GOVKIT, "skills/govkit-init/templates/scripts/govkit-doctor.mjs")], { cwd: root, encoding: "utf-8" });
+  assert.match(out, /Before work +2 step\(s\), 1 command\(s\)/);
+  assert.match(out, /Before release +1 step\(s\), 1 command\(s\)/);
+  assert.doesNotMatch(out, /unknown sections/);
+});
+
+test("the skill runs Before work after the plan and Before release before the release PR", () => {
+  const skill = readFileSync(join(GOVKIT, "skills/govkit-session/SKILL.md"), "utf-8");
+  const cycle = skill.slice(skill.indexOf("development cycle"), skill.indexOf("## Branch & merge flow"));
+  assert.ok(cycle.indexOf("Plan.") < cycle.indexOf("steps before-work"));
+  assert.ok(cycle.indexOf("steps before-work") < cycle.indexOf("Implement"));
+  assert.match(skill, /Before release`:\*\* before opening that release PR[\s\S]*steps before-release/);
+});

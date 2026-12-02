@@ -190,6 +190,11 @@ for (const [name, g] of guardrails) {
   };
   const absentFiles = (g.expects ?? []).map(absent).filter(Boolean);
   const absentScripts = (g.expectsScripts ?? []).filter((s) => !scripts[s]);
+  // A lessons file, once named, must exist: /govkit-session close adds to it (#48). The handoff
+  // archive may be absent: the first archive run creates it.
+  if (name === "trackers" && typeof g.lessons === "string" && g.lessons.trim() && !existsSync(g.lessons)) {
+    absentFiles.push(`${g.lessons} (guardrails.trackers.lessons)`);
+  }
   // The tracker, once on, needs its decision register: the session and the report read it.
   if (name === "tracker" && !Number.isInteger(g.issues?.register)) {
     absentFiles.push("the decision register's issue number (guardrails.tracker.issues.register)");
@@ -315,7 +320,7 @@ if (existsSync("docs-kit.json") && manifest.guardrails?.["docs-kit"]?.enabled !=
  * command, anything else under a point is a text step.)
  */
 const SESSION_FILE = ".govkit/session.md";
-const SESSION_POINTS = ["On start", "Before commit", "On close"];
+const SESSION_POINTS = ["On start", "Before work", "Before commit", "Before release", "On close"];
 if (existsSync(SESSION_FILE)) {
   const text = readFileSync(SESSION_FILE, "utf-8").replace(/\r\n/g, "\n");
   const points = Object.fromEntries(SESSION_POINTS.map((p) => [p, { text: 0, commands: [] }]));
