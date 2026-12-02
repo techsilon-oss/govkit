@@ -13,7 +13,8 @@
  * session ends without the /govkit-session session-close checklist. So this hook watches that moment:
  *
  *   session-start  Records where the working branch was (locally and on origin), and tells the
- *                  session up front if a tracker is already stale.
+ *                  session up front if a tracker is already stale. Also says, once per installed
+ *                  govkit version, when the repo's govkit files are older (0.18.0, #82).
  *   stop           If the working branch gained code commits during this session and no tracker
  *                  changed, blocks the stop ONCE for that state, with the reason. Claude then
  *                  does the session close, or says why not. A new merge earns a new reminder.
@@ -21,11 +22,13 @@
  * Feature-branch commits do not count: the trackers describe the working branch, and nagging on
  * every WIP commit would teach everyone to ignore the hook.
  *
- * Silent no-op in any repo without govkit.json, or with
- * guardrails["docs-sync-check"].enabled = false or .sessionHook = false.
+ * Silent no-op in any repo without govkit.json. The freshness checks are off with
+ * guardrails["docs-sync-check"].enabled = false or .sessionHook = false; the version notice is off
+ * with updates.notice = false.
  *
- * Self-contained on purpose (Node built-ins + git): the plugin updates on every machine at once,
- * while scripts/docs-sync-check.mjs is a vendored copy that each repo re-copies on its own time.
+ * Self-contained on purpose (Node built-ins + git, and the plugin's own updates.mjs): the plugin
+ * updates on every machine at once, while scripts/docs-sync-check.mjs is a vendored copy that each
+ * repo re-copies on its own time.
  * The date rule below must stay the same as that script's.
  *
  * Usage (from hooks/hooks.json): node docs-freshness.mjs session-start|stop   (hook JSON on stdin)
@@ -83,6 +86,18 @@ try {
 } catch {
   process.exit(0);
 }
+// The repo behind the installed govkit (0.18.0, #82): once per installed version, whatever the
+// doc-sync settings say. Its own off switch is govkit.json updates.notice. No network.
+if (mode === "session-start") {
+  try {
+    const { noticeOnce } = await import(new URL("../skills/govkit-session/updates.mjs", import.meta.url).href);
+    const notice = noticeOnce(process.cwd(), manifest);
+    if (notice) console.log(notice);
+  } catch {
+    // best effort: a notice must never stop the session from starting
+  }
+}
+
 const CFG = manifest?.guardrails?.["docs-sync-check"] ?? {};
 if (CFG.enabled === false || CFG.sessionHook === false) process.exit(0);
 

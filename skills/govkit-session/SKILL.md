@@ -2,7 +2,7 @@
 name: govkit-session
 description: Start, run and close a work session in a govkit-scaffolded project — status review, dev cycle, branch/PR flow with the CI-fallback release gate, and the session-close doc checklist. /govkit-session status reads the current state; /govkit-session close runs the close checklist; /govkit-session <task> runs the cycle. (Was /sdlc before 0.8.0.)
 argument-hint: "status | close | <task>"
-allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/project-steps.mjs" status*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/project-steps.mjs" steps *) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/docs-kit.mjs" status*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/handoffs.mjs" archive --dry-run) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/handoffs.mjs" lessons next)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/project-steps.mjs" status*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/project-steps.mjs" steps *) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/docs-kit.mjs" status*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/handoffs.mjs" archive --dry-run) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/handoffs.mjs" lessons next) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/updates.mjs" status)
 ---
 
 # /govkit-session — start, run and close a work session
@@ -26,6 +26,8 @@ Give a current-state read. **Ground truth first, prose second — that order is 
    Watch specifically for prose that asserts repo state: which branches exist, what the default branch is, whether anything is deployed, how many issues there are, whether CI runs. **These are the claims that rot**, because they were true when written and nothing re-checks them. Every one is in step 1's output. Where they disagree, the repo is right and the doc is a bug — fix it in the same session rather than noting it.
 
 3. **`npm run release:status`** — the released version, whether it is tagged, and whether `<working-branch>` has unreleased work. An untagged release, or a release branch that moved past its tag without a bump, is drift: report it with the doc drift.
+
+   **govkit itself:** run `node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/updates.mjs" status` from the repo root. It says whether the repo's govkit files are older than the installed govkit (then `/govkit-init --upgrade`), and whether a newer govkit release is out (then update the plugin first). It reads govkit's public release page at most once a day and sends nothing about the repo; `govkit.json` → `updates.check: false` turns that off. Put its ⬆️ or 🆕 line in the report.
 4. `gh issue list --state open --limit 30` — open work. **If the tracker module is on** (`govkit.json` → `guardrails.tracker.enabled: true`):
    - read the decision register, `gh issue view <guardrails.tracker.issues.register>`: what only an owner can do, and the open decisions;
    - group the open issues by launch category (`guardrails.tracker.issues.categories`), and count the ones with **none**: that's the "to triage" number, and it should be 0. The register issue and the status report's issue (`guardrails.tracker.report.issue`, if set) aren't planned work: leave them out of the groups and the count;
