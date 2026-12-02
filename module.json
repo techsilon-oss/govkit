@@ -10,12 +10,13 @@
       "files": [
         "CLAUDE.md",
         "docs/PROJECT-HUB.md",
-        "docs/PRIORITY-ROADMAP.md"
+        "docs/PRIORITY-ROADMAP.md",
+        "docs/STANDARDS.md"
       ],
-      "youGet": "A CLAUDE.md block with the branch flow and merge rules, a project hub for status, decisions and session handoffs, and a priority roadmap. Every other guardrail hangs off these.",
+      "youGet": "A CLAUDE.md block with the branch flow and merge rules, govkit's default working standard (docs/STANDARDS.md, which your own house standard can add to), a project hub for status, decisions and session handoffs, and a priority roadmap. Every other guardrail hangs off these.",
       "changesOutsideRepo": "Nothing.",
       "costs": "Nothing.",
-      "undo": "Delete the govkit block in CLAUDE.md (between the govkit:start/end markers) and the two docs. govkit.json then has no trackers, which the doctor reports.",
+      "undo": "Delete the govkit block in CLAUDE.md (between the govkit:start/end markers), the two docs and docs/STANDARDS.md. govkit.json then has no trackers, which the doctor reports.",
       "readMore": "docs/modules/trackers.md"
     },
     {

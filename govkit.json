@@ -14,6 +14,7 @@
     ".githooks/pre-push": "skills/govkit-init/templates/githooks/pre-push",
     ".githooks/install-hooks.sh": "skills/govkit-init/templates/githooks/install-hooks.sh",
     "scripts/daily-report/report.mjs": "skills/govkit-init/templates/scripts/daily-report/report.mjs",
+    "docs/STANDARDS.md": "skills/govkit-init/templates/docs/STANDARDS.md",
     "$comment": "govkit runs its own guardrail files in place, from the templates it ships, instead of keeping a second copy (DEC-003 in docs/PROJECT-HUB.md). Each owned path maps to where the file actually is; the doctor, upgrade.mjs and the sdlc-docs workflow resolve through this map."
   },
   "files": {

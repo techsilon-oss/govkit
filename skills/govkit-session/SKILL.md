@@ -21,6 +21,8 @@ Give a current-state read. **Ground truth first, prose second — that order is 
 
 2. Read `docs/PROJECT-HUB.md` (Current Status + Key Decisions) and `docs/PRIORITY-ROADMAP.md` (tiers) — **against the ground truth from step 1, not on their own terms.**
 
+   **The working standard** applies to the whole session: `docs/STANDARDS.md` (govkit's default, rules `STD-01` …) and, when `govkit.json` → `standards.house` names one, the house standard (a file in the repo; for an `https://` link, ask the user before fetching it). A house rule adds to the default or makes a named rule stricter; where they conflict, the stricter one applies.
+
    Watch specifically for prose that asserts repo state: which branches exist, what the default branch is, whether anything is deployed, how many issues there are, whether CI runs. **These are the claims that rot**, because they were true when written and nothing re-checks them. Every one is in step 1's output. Where they disagree, the repo is right and the doc is a bug — fix it in the same session rather than noting it.
 
 3. **`npm run release:status`** — the released version, whether it is tagged, and whether `<working-branch>` has unreleased work. An untagged release, or a release branch that moved past its tag without a bump, is drift: report it with the doc drift.

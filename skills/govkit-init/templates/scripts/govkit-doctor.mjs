@@ -289,6 +289,39 @@ if (strays.length) {
   console.log("");
 }
 
+// ------------------------------------------------------------------ standards (0.17.0, #61)
+
+/**
+ * Which standards apply: govkit's default (docs/STANDARDS.md, owned) and the house standard that
+ * govkit.json standards.house names, a file in the repo or an https:// link (never fetched).
+ * Advisory only: a missing file or a bad value is reported with its fix and never fails --ci, so no
+ * repo's CI turns red because a govkit release came out.
+ */
+function standardsReport(m) {
+  if (m.guardrails?.trackers?.enabled === false) return [];
+  const [exists, refuse] = [existsSync, confined];
+  const lines = [];
+  const base = at("docs/STANDARDS.md");
+  const house = m.standards?.house;
+  let houseText = null;
+  const problems = [];
+  if (house === undefined || house === null || house === "") houseText = null;
+  else if (typeof house !== "string") problems.push(`standards.house must be a path or an https:// link, not ${JSON.stringify(house)}`);
+  else if (/^https:\/\//i.test(house)) houseText = `${house} (a link: not checked)`;
+  else if (/^[a-z]+:\/\//i.test(house)) problems.push(`standards.house "${house}" must be a file in the repo or an https:// link`);
+  else if (refuse(house)) problems.push(`standards.house "${house}" ${refuse(house)}`);
+  else if (!exists(house)) problems.push(`standards.house names ${house}, which does not exist`);
+  else houseText = house;
+  const hasBase = base !== null && exists(base);
+  lines.push(`  📏 standards: ${hasBase ? `govkit default (${base})` : "govkit default (missing)"}${houseText ? ` + house: ${houseText}` : ""}`);
+  if (!hasBase) problems.unshift("docs/STANDARDS.md is missing: /govkit-init --upgrade adds it");
+  for (const p of problems) lines.push(`        ⚠️  ${p}`);
+  if (problems.length) lines.push(`        fix: ${guide("docs/modules/trackers.md#the-working-standard-and-a-house-standard")}`);
+  return lines;
+}
+const standardsLines = standardsReport(manifest);
+if (standardsLines.length) console.log(`${standardsLines.join("\n")}\n`);
+
 // ------------------------------------------------------------------ docs-kit (optional, #49)
 
 /**
