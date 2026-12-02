@@ -65,7 +65,7 @@ That's the trust rule. Read the file, then run the `! node … trust` line that 
 Yes: `/govkit-session status` shows the whole file, and `/govkit-doctor` lists every command. See [EXTENDING.md](EXTENDING.md).
 
 **Is "Before commit" a git hook?**
-No. It runs only when the agent commits through `/govkit-session`. For enforcement, use a git hook or CI. See [EXTENDING.md → Before commit](EXTENDING.md#before-commit-is-not-a-git-hook).
+No. It runs only when the agent commits through `/govkit-session`. For enforcement, use a git hook or CI. See [EXTENDING.md → Before commit](EXTENDING.md#before-commit-and-before-release-are-not-git-hooks).
 
 ## Your machine
 

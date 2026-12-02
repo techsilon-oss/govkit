@@ -4,6 +4,19 @@ All notable changes to govkit. Format: [Keep a Changelog](https://keepachangelog
 
 **Files in your repo.** A plugin update does not change the files `/govkit-init` copied into a repo. When a release changes one, its entry says which; `/govkit-init --upgrade` (0.6.0+) brings them current.
 
+## [0.15.0] - 2026-12-02
+
+### Added
+- **Two more points for your own session steps** (#47): `Before work` (after the plan, before any code) and `Before release` (before the release PR opens), in `.govkit/session.md`. They follow the same rules as the other three: nothing runs until you trust the file, and a command that fails stops the steps after it. `/govkit-doctor` lists all five points.
+- **A short hub, and lessons** (#48). At `/govkit-session close`, the hub keeps its newest Session Handoff entries (5 by default) and moves older ones, unchanged, to an archive file. When a session hits a correction or a workaround, the close adds a numbered entry (`L-001`, …) to `docs/LESSONS.md`. New repos get both on. **An existing repo gets neither until you turn them on**: see [Turn on the handoff archive and lessons](docs/modules/trackers.md#turn-on-the-handoff-archive-and-lessons-in-an-existing-repo).
+- `/govkit-doctor` reports a lessons file that `govkit.json` names but the repo lacks.
+- Design notes for AI-agent governance (#66) and the audit evidence pack (#67), in [docs/design/](docs/design/). Their open questions are in the decision register.
+
+### Changed
+- **The README** now lists each feature with what you get, how to set it up, and how to fix the common problems, and has a table of the kit family: what each kit does alone, and what it adds with govkit.
+
+Changed in your repo: `scripts/govkit-doctor.mjs` (the two new session points, and the lessons-file check).
+
 ## [0.14.0] - 2026-12-02
 
 ### Added

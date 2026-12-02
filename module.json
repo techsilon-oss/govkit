@@ -148,7 +148,7 @@
       "condition": "Only when docs-kit.json is at the repo root (the repo uses docs-kit, techsilon-oss/docs-kit).",
       "skippable": true,
       "files": [],
-      "youGet": "/govkit-doctor says docs-kit is configured, its version, and the result of docs-kit check. /govkit-session status lists the pins waiting in docs/notes/ and the how-tos past their last_checked limit; /govkit-session close runs docs-kit check and asks whether anything from the session should be pinned. govkit builds nothing about docs layout: that is docs-kit's.",
+      "youGet": "/govkit-doctor says docs-kit is configured and its version (it never runs docs-kit check: that belongs in the repo's own tests). /govkit-session status lists the pins waiting in docs/notes/ and the how-tos past their last_checked limit; /govkit-session close runs docs-kit check and asks whether anything from the session should be pinned. govkit builds nothing about docs layout: that is docs-kit's.",
       "changesOutsideRepo": "Nothing.",
       "costs": "Nothing. docs-kit check is the repo's own docs-kit, so the session asks before running it.",
       "undo": "Set guardrails[\"docs-kit\"] to enabled:false with a skippedReason in govkit.json. Removing docs-kit.json turns it off too.",

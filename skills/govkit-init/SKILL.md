@@ -47,6 +47,7 @@ For each template in this skill's `templates/` directory, substitute the `{{TOKE
 | `templates/CLAUDE.md` | `./CLAUDE.md` | If absent → create. If present → **append** the block between `<!-- govkit:start -->` and `<!-- govkit:end -->`, unless a `<!-- govkit:start -->` marker already exists (then skip). |
 | `templates/docs/PROJECT-HUB.md` | `./docs/PROJECT-HUB.md` | Create if absent; else skip. |
 | `templates/docs/PRIORITY-ROADMAP.md` | `./docs/PRIORITY-ROADMAP.md` | Create if absent; else skip. |
+| `templates/docs/LESSONS.md` | `./docs/LESSONS.md` | Create if absent; else skip. Its path is `guardrails.trackers.lessons` in `govkit.json`: if the user doesn't want lessons, skip the file and leave that key out. |
 | `templates/scripts/release-gate.ts` | `./scripts/release-gate.ts` | Create if absent; else skip. (Verbatim — no token substitution.) |
 | `templates/release-gate.config.json` | `./release-gate.config.json` | Create if absent; else skip. |
 | `templates/package-scripts.json` | `./package.json` | If `package.json` exists → **merge** its keys into `scripts` (skip keys already present). If absent → do NOT fabricate one; tell the user in the summary to add the scripts. |
