@@ -47,6 +47,7 @@ For each template in this skill's `templates/` directory, substitute the `{{TOKE
 | `templates/CLAUDE.md` | `./CLAUDE.md` | If absent → create. If present → **append** the block between `<!-- govkit:start -->` and `<!-- govkit:end -->`, unless a `<!-- govkit:start -->` marker already exists (then skip). |
 | `templates/docs/PROJECT-HUB.md` | `./docs/PROJECT-HUB.md` | Create if absent; else skip. |
 | `templates/docs/PRIORITY-ROADMAP.md` | `./docs/PRIORITY-ROADMAP.md` | Create if absent; else skip. |
+| `templates/docs/STANDARDS.md` | `./docs/STANDARDS.md` | Create if absent; else skip. govkit's default working standard. **Owned**: `--upgrade` keeps it current, so the repo doesn't edit it. Ask once whether the company or team has its own standard; if so, set `standards.house` in `govkit.json` to its path in the repo or its `https://` link. |
 | `templates/docs/LESSONS.md` | `./docs/LESSONS.md` | Create if absent; else skip. Its path is `guardrails.trackers.lessons` in `govkit.json`: if the user doesn't want lessons, skip the file and leave that key out. |
 | `templates/scripts/release-gate.ts` | `./scripts/release-gate.ts` | Create if absent; else skip. (Verbatim — no token substitution.) |
 | `templates/release-gate.config.json` | `./release-gate.config.json` | Create if absent; else skip. |
@@ -135,6 +136,7 @@ Every command below is `node "<this skill's base directory>/upgrade.mjs" …`, r
    - **Releases with their own steps.** When the report lists `docs/UPGRADING.md` sections ("This upgrade crosses releases with their own steps"), show those links first. Each one says what `--upgrade` can't do for that release.
 2. **Clean tree first.** `apply` refuses when the working tree has uncommitted changes, and says why: every upgrade should be one reviewable, revertable change. Mixed with other edits, `git diff` no longer shows what the upgrade did, and reverting it would take the user's work with it. If it is dirty, stop here and ask them to commit or stash. `check`, `diff` and `save-diff` still run.
 3. **Outdated files** — one at a time: show `diff <path>`, ask, and on yes (the default) collect it.
+   - **`missing`**: a file this release added (0.17.0 adds `docs/STANDARDS.md`, govkit's default standard), or one deleted here. Say what it is, show `diff <path>`, default yes. If the user deleted it on purpose, say no.
    - **`rename pending`** (0.8.0 renamed `scripts/sdlc-docs.mjs` → `scripts/govkit-docsync.mjs` and the workflow file): the same, but say the old file will be deleted. For the runner, also show `diff package.json`. **package.json is the one file govkit edits that it does not own**: say so, and that only the listed scripts change. Default yes.
    - **`rename-edited`**: the old file matches no release. It is **never moved or deleted**. Run `save-diff <path>`, print the path, and tell the user to carry their change over and delete the old file themselves.
    - **`old … still present`**: the new file is in, the old one is left. Point it out; don't delete it.

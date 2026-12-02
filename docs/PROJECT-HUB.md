@@ -9,11 +9,11 @@ last checked 2026-12-02
 - **Stage:** live. Public on GitHub, installed from the marketplace (`claude plugin install govkit --marketplace techsilon-oss/govkit`).
 - **Released:** the latest `v*` tag; `CHANGELOG.md` has the history.
 - **Health:** `npm test`, and CI on every PR (`.github/workflows/ci.yml`). `main` is protected: a PR and green **Validate and test**, **DCO sign-off** and **Plain words** are required. `v*` tags can't be moved or deleted (ruleset).
-- **Last session:** shipped 0.14.0 (#73: adapters, #63, #51, #68) and 0.15.0 (#76: #47 and #48, design notes for #66 and #67, the README rewritten as a plain feature list). 0.16.0 (#29 + #60, breaking) is on `feat/remove-aliases`. Kit README PRs are open in docs-kit, qa-kit, release-gate-kit and gh-runner-kit.
+- **Last session:** shipped 0.15.0 (#76) and 0.16.0 (#77: #29 aliases removed, #60 upgrade report), both tagged with Releases. Merged the four kit README PRs. All open decisions made (D-003 to D-010). 0.17.0 (#61, default standard) is on `feat/default-standard`.
 - **Standing setup:** govkit runs its own weekly status report on the pinned issue #41 (Mondays ~07:00 UTC, `skipQuietDays`) and tracks its work with the tracker (register #38; categories now/next/later/triage). The e2e repo `jisujit/govkit-e2e` is kept, its schedule disabled (enable, run, disable for each manual test).
 - **Now:** nothing labelled `now` since #51 closed; the next pick is the owner's.
-- **Next, in order:** 0.16.0 (#29 alias removal + #60 upgrade report), then #61 (govkit default standard; a house standard adds to it).
-- **Also next, order not set yet:** #65 (kit family, with #61), #66 (AI-agent governance), #67 (audit evidence pack). #66 and #67 have design notes in `docs/design/` and wait on owner decisions D-003 to D-010 in #38.
+- **Next, in order:** 0.17.0 (#61 default standard + house standard), then #66 (AI-agent governance), then #67 (audit evidence pack) and #79 (more control frameworks: the owner rates this very important).
+- **Also next, order not set yet:** #65 (kit family), #78 (period evidence packs), #80 (idea: a company-wide policy every repo gets, builds on #61), release-gate-kit#5 (gate result as JSON, for #67).
 - **Later:** #69 (Azure DevOps; needs the owner action in #38), #70 (delivery metrics), #71 (security kit). #15 and #25 are ideas.
 
 ## Key Decisions Log
@@ -83,3 +83,6 @@ last checked 2026-12-02
 - Shipped 0.15.0 (#76, tagged and released): #47, #48 (handoff archive, `docs/LESSONS.md`), design notes for #66 and #67 (open questions are D-003 to D-010 in #38), the README rewritten as a plain feature list with the kit family. Opened README PRs in the four kits.
 - Read-only check before #29: no consumer repo runs the `sdlc-docs:*` aliases from CI; pre-0.8 repos still run the real old runner, which `--upgrade` renames.
 - 0.16.0 on `feat/remove-aliases`: #29 (aliases removed; `package.json#scripts` upgrade item; doctor `--ci` fails where an old name runs) and #60 (REVIEW list, lines an edited file would lose, UPGRADING sections to read). main was merged in with `-s ours`, since its tree equalled the branch's squashed 0.15.0 commit.
+- Shipped 0.16.0 (#77, tagged and released); merged docs-kit#15, qa-kit#3 (merge commits only there), release-gate-kit#4, gh-runner-kit#2.
+- Owner decided D-003 to D-010 (#38). Opened #78, #79, #80 and release-gate-kit#5; the PAT stance draft is on #66.
+- 0.17.0 on `feat/default-standard`: #61. `docs/STANDARDS.md` (owned, STD-01 to STD-11), `standards.house`, a generic CLAUDE.md standards table, an advisory doctor line; `--upgrade` now offers missing owned files.

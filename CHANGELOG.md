@@ -4,6 +4,19 @@ All notable changes to govkit. Format: [Keep a Changelog](https://keepachangelog
 
 **Files in your repo.** A plugin update does not change the files `/govkit-init` copied into a repo. When a release changes one, its entry says which; `/govkit-init --upgrade` (0.6.0+) brings them current.
 
+## [0.17.0] - 2026-12-02
+
+### Added
+- **A default working standard, and your own on top** (#61). `docs/STANDARDS.md` holds eleven numbered rules (`STD-01` …) for everyone who changes a repo, people and AI agents alike: commits, merges, sessions and docs. It names no company. govkit owns it, so `--upgrade` keeps it current.
+- **A house standard.** Set `govkit.json` → `"standards": { "house": "<path or https link>" }` to your company's or team's own rules. A house standard adds rules or makes a named one stricter. It never drops one. Guide: [the working standard, and a house standard](docs/modules/trackers.md#the-working-standard-and-a-house-standard).
+- `/govkit-doctor` shows which standards apply. A missing `docs/STANDARDS.md`, or a house path that doesn't exist, is reported with its fix. Neither fails `--ci`.
+- `/govkit-init --upgrade` now offers an owned file that is missing, as `missing`, default yes. That is how an existing repo gets `docs/STANDARDS.md`.
+
+### Changed
+- **The `CLAUDE.md` block's standards table is generic.** It used to name one company's private standards repo. It now lists release-gate-kit, govkit (with `docs/STANDARDS.md`), and "your house standard, when `standards.house` names one". An unedited block is offered the new one, default yes.
+
+Changed in your repo: `docs/STANDARDS.md` (new); `scripts/govkit-doctor.mjs` (the standards line); the `CLAUDE.md` govkit block.
+
 ## [0.16.0] - 2026-12-02
 
 **Breaking: the 0.8.0 aliases are removed.** Follow [UPGRADING 0.15 → 0.16](docs/UPGRADING.md#015--016).

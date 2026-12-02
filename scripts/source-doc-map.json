@@ -5,7 +5,8 @@
       "source": [
         "skills/govkit-init/templates/scripts/**",
         "skills/govkit-init/templates/githooks/**",
-        "skills/govkit-init/templates/.github/**"
+        "skills/govkit-init/templates/.github/**",
+        "skills/govkit-init/templates/docs/STANDARDS.md"
       ],
       "docs": ["CHANGELOG.md"],
       "severity": "gate"

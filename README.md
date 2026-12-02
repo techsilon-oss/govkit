@@ -39,6 +39,19 @@ Each feature below says what you get, how to set it up, and how to fix the commo
 
 Guides: [pre-push-hook](docs/modules/pre-push-hook.md), [trackers](docs/modules/trackers.md).
 
+### A working standard, and your own on top
+
+**What you get.** `docs/STANDARDS.md` holds govkit's default rules for everyone who changes the repo, people and AI agents alike. It has eleven numbered rules (`STD-01` …), such as "never commit failing tests" and "never end a session with uncommitted work". It names no company. If your company or team has its own rules, keep them in a house standard. The house standard adds to govkit's rules, and it can make one stricter by naming its ID. It can't drop one.
+
+**Set up.** `/govkit-init` writes `docs/STANDARDS.md`. For a house standard, set `"standards": { "house": "<path or https link>" }` in `govkit.json`. `/govkit-doctor` shows which standards apply.
+
+**Common problems.**
+- If the doctor says `docs/STANDARDS.md is missing`, run `/govkit-init --upgrade` and say yes to it. A repo set up before 0.17.0 doesn't have it yet.
+- If it says the house standard does not exist, fix the path in `standards.house`, or set it to `null`.
+- Don't edit `docs/STANDARDS.md`. Put your changes in the house standard, so upgrades keep working.
+
+Guide: [trackers](docs/modules/trackers.md#the-working-standard-and-a-house-standard).
+
 ### Project memory: the hub, decisions and lessons
 
 **What you get.** `docs/PROJECT-HUB.md` holds the current status, the decisions log (`DEC-001`, …) and a handoff note for each session. A new session reads it and knows where things stand. From 0.15.0, the close of a session keeps the hub short, because old handoffs move to an archive. Lessons go into `docs/LESSONS.md` as numbered entries (`L-001`, …), so a mistake is not made twice.
@@ -199,10 +212,11 @@ These kits work alone. Each one solves one problem. govkit connects them when yo
 |---|---|
 | A bug or a feature in the release gate | release-gate-kit. govkit then takes the new copy. |
 | A guardrail, skill or rule that any project would want | govkit |
-| A rule only your company uses | your company's own standard, if it has one |
+| A rule every project should follow | govkit's default standard, `docs/STANDARDS.md` |
+| A rule only your company uses | your house standard. Name it in `govkit.json` → `standards.house`. It adds to govkit's standard and never drops a rule ([how](docs/modules/trackers.md#the-working-standard-and-a-house-standard)) |
 | True of one project only | that project's repo |
 
-Dependencies run one way: release-gate-kit, then govkit, then your company's standard, then your project. Nothing upstream names a project that uses it.
+Dependencies run one way: release-gate-kit, then govkit, then your house standard, then your project. Nothing upstream names a project that uses it.
 
 ## What govkit does on your machine
 
@@ -253,7 +267,7 @@ All modules are on by default, except `tracker`, which you choose. `/govkit-init
 <!-- modules:start: generated from module.json by tools/build-module-table.mjs; do not edit by hand -->
 | Module | You get | Changes outside your code | Costs | Default |
 |---|---|---|---|---|
-| [`trackers`](docs/modules/trackers.md) | A CLAUDE.md block with the branch flow and merge rules, a project hub for status, decisions and session handoffs, and a priority roadmap. Every other guardrail hangs off these. | Nothing. | Nothing. | on (required) |
+| [`trackers`](docs/modules/trackers.md) | A CLAUDE.md block with the branch flow and merge rules, govkit's default working standard (docs/STANDARDS.md, which your own house standard can add to), a project hub for status, decisions and session handoffs, and a priority roadmap. Every other guardrail hangs off these. | Nothing. | Nothing. | on (required) |
 | [`release-gate`](docs/modules/release-gate.md) | Your CI checks, run on your machine with a PASS/FAIL scorecard, for when GitHub Actions can't run (minutes used up, an outage). With --pr it posts the evidence to the PR. | With --pr only: one comment on the pull request. | Nothing to run; it needs tsx as a dev dependency (npm i -D tsx). | on (skippable) |
 | [`ci`](docs/modules/ci.md) | A check that your repo has a CI workflow running the same checks as the release gate. govkit does not write it: a CI workflow is specific to your stack, and a wrong one is worse than none. | Nothing from govkit. Your workflow uses GitHub Actions minutes. | Your CI's Actions minutes (free on public repos; 2,000 a month on the Free plan for private ones). | on (skippable) |
 | [`pre-push-hook`](docs/modules/pre-push-hook.md) | A git hook that refuses a push straight to the release branch, and prints the gh pr create command to use instead. On a private repo under GitHub's Free plan, it's the only enforcement there is. | git config core.hooksPath in each clone (set by npm run prepare). Nothing on GitHub. | Nothing. | on (skippable) |

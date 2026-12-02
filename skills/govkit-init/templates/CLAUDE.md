@@ -5,15 +5,17 @@
 
 ## Standards lineage — where these rules come from
 
-This project's guardrails are **not local inventions**. They come from three upstream repos, and a change belongs in whichever one owns it. Read this before "fixing" a guardrail here — a local patch forks it silently and the fix never reaches the other projects.
+This project's guardrails are **not local inventions**. They come from upstream, and a change belongs in whichever one owns it. Read this before "fixing" a guardrail here — a local patch forks it silently and the fix never reaches the other projects.
+
+**Follow [`docs/STANDARDS.md`](docs/STANDARDS.md)**, govkit's default working standard, and your house standard when `govkit.json` → `standards.house` names one. A house standard adds rules or makes named ones stricter; it never drops one.
 
 | Upstream | Owns | Change it when |
 |---|---|---|
 | [**release-gate-kit**](https://github.com/techsilon-oss/release-gate-kit) | `scripts/release-gate.ts` — the local CI-fallback gate, and nothing else. Standalone by design: usable in any project with zero governance buy-in | The gate itself is wrong or missing a feature. **Never patch the vendored copy here** |
-| [**govkit**](https://github.com/techsilon-oss/govkit) | The guardrail spine: `/govkit-init`, `/govkit-session`, `/govkit-doctor`, the hook, the doc-sync runners, this block | Any project would want the change |
-| **dev-standards** (private, TechSilon repos only) | The house layer: stack runbooks, the user `CLAUDE.md` profile, the guardrails cheatsheet | The change is house-specific, not universal |
+| [**govkit**](https://github.com/techsilon-oss/govkit) | The guardrail spine: `/govkit-init`, `/govkit-session`, `/govkit-doctor`, the hook, the doc-sync runners, `docs/STANDARDS.md`, this block | Any project would want the change |
+| **Your house standard** (when `standards.house` names one) | Rules only your company or team uses: stack runbooks, review rules, adoption notes | The change is specific to your company or team, not universal |
 
-**Dependencies run one way only:** release-gate-kit ← govkit ← dev-standards ← this project. Nothing upstream references a consumer.
+**Dependencies run one way only:** release-gate-kit ← govkit ← your house standard ← this project. Nothing upstream references a consumer.
 
 `govkit.json` records which guardrails are installed and which were deliberately skipped. Run **`/govkit-doctor`** to see what this project is actually missing versus what it declares — that is the difference between a recorded decision and an unnoticed gap.
 

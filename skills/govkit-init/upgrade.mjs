@@ -93,6 +93,9 @@ export const OWNED = [
     renamedFrom: { path: ".github/workflows/sdlc-docs.yml", template: ".github/workflows/sdlc-docs.yml" },
   },
   { path: "scripts/govkit-doctor.mjs", template: "scripts/govkit-doctor.mjs", guardrail: null },
+  // govkit's default standard (0.17.0, #61). A house standard adds to it (govkit.json
+  // standards.house); the repo doesn't edit this one, so --upgrade can keep it current.
+  { path: "docs/STANDARDS.md", template: "docs/STANDARDS.md", guardrail: "trackers" },
   { path: "scripts/release-version.mjs", template: "scripts/release-version.mjs", guardrail: "versioning" },
   { path: "scripts/supabase.mjs", template: "scripts/supabase.mjs", guardrail: "supabase-account" },
   { path: ".githooks/pre-push", template: "githooks/pre-push", guardrail: "pre-push-hook", exec: true },
@@ -1029,6 +1032,7 @@ function printReport(r) {
   for (const f of r.files) {
     let note = f.status;
     if (f.status === "outdated") note = `outdated — matches ${f.matches}`;
+    if (f.status === "missing") note = "missing — new in this release, or deleted here; apply adds it";
     if (f.status === "symlink") note = `${f.link} is a symlink; not read or written (replace it with the file)`;
     if (f.status === "rename") note = `rename pending — ${f.from} (matches ${f.matches}) moves here`;
     if (f.status === "rename-edited") note = `${f.from} is edited (matches no release): not moved; save-diff, then decide`;
@@ -1100,7 +1104,8 @@ function printReport(r) {
     console.log(`\n  This upgrade crosses releases with their own steps. Read each before you apply:`);
     for (const s of r.upgradeSteps) console.log(`    ${s.heading}: ${guideUrl(`docs/UPGRADING.md#${s.anchor}`, r.pluginVersion)}`);
   }
-  const outdated = r.files.filter((f) => f.status === "outdated" || f.status === "rename").map((f) => f.path);
+  // A missing owned file is offered too: usually one a newer release added (docs/STANDARDS.md, 0.17.0).
+  const outdated = r.files.filter((f) => ["outdated", "rename", "missing"].includes(f.status)).map((f) => f.path);
   if (r.claudeBlock.status === "outdated") outdated.push(CLAUDE_MD);
   if (r.packageJson?.status === "migrate" && !runnerRenamePending(r)) outdated.push(PKG_SCRIPTS);
   if (outdated.length) {
