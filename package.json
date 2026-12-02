@@ -13,6 +13,7 @@
     "docsync:report": "node skills/govkit-init/templates/scripts/govkit-docsync.mjs report",
     "govkit:doctor": "node skills/govkit-init/templates/scripts/govkit-doctor.mjs",
     "govkit:config": "node skills/govkit-init/templates/scripts/govkit-doctor.mjs config",
+    "govkit:evidence": "node skills/govkit-init/templates/scripts/govkit-evidence.mjs",
     "release:check": "node tools/check-release.mjs"
   }
 }

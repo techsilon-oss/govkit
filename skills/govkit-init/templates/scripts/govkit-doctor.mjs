@@ -111,7 +111,7 @@ function doctorRelease() {
 const DOCTOR_RELEASE = doctorRelease();
 const GUIDE_REF = `v${DOCTOR_RELEASE && atLeast(DOCTOR_RELEASE, FIRST_GUIDES) >= 0 ? DOCTOR_RELEASE : FIRST_GUIDES}`;
 const guide = (path) => `https://github.com/techsilon-oss/govkit/blob/${GUIDE_REF}/${path}`;
-const MODULE_GUIDES = ["trackers", "release-gate", "ci", "pre-push-hook", "doc-sync", "docs-sync-check", "versioning", "supabase-account", "tracker", "agents", "docs-kit"];
+const MODULE_GUIDES = ["trackers", "release-gate", "ci", "pre-push-hook", "doc-sync", "docs-sync-check", "versioning", "supabase-account", "tracker", "agents", "evidence-pack", "docs-kit"];
 const fixLink = (name) => (MODULE_GUIDES.includes(name) ? `        fix: ${guide(`docs/modules/${name}.md#fix-a-finding`)}` : null);
 
 // ------------------------------------------------------------------ config view
@@ -170,7 +170,7 @@ function importsAdapters(f) {
 }
 // Opt-in modules not decided yet: a notice, never a failure, so --ci stays green in every repo that
 // upgraded before choosing (enabled: null, or no entry at all).
-const OPT_IN = ["tracker", "agents"];
+const OPT_IN = ["tracker", "agents", "evidence-pack"];
 const undecided = OPT_IN.filter((n) => !manifest.guardrails?.[n] || manifest.guardrails[n].enabled === null);
 
 for (const [name, g] of guardrails) {

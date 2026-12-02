@@ -123,6 +123,15 @@
       "sensitivePaths": false,
       "$comment": "enabled: null means not decided yet: the doctor shows a notice, never a failure. /govkit-init agents asks. instructionFile: the file every agent reads (CLAUDE.md, or AGENTS.md imported by CLAUDE.md with the line @AGENTS.md). deny: permission rules that must be in the committed .claude/settings.json permissions.deny, for example \"Bash(git push --force*)\"; a missing one fails --ci. markers.trailers: Co-authored-by values that mark a commit as AI-assisted. tokens: secret names that suggest a personal token (matched as parts of the name), and findings the team accepts: { \"at\": \"path\" or \"path:line\", \"reason\": \"…\" }. Token findings never fail --ci. sensitivePaths: true adds the PR check for scripts/sensitive-paths.json (scripts/govkit-sensitive.mjs and the govkit-sensitive-paths workflow)."
     },
+    "evidence-pack": {
+      "enabled": null,
+      "description": "Audit evidence pack: for each release, a JSON record and a Markdown summary of every change, its approvals and checks, the gates and AI-assisted commits, with exceptions first and the controls each item may support. Opt-in.",
+      "expects": ["scripts/govkit-evidence.mjs", "scripts/govkit-ai.mjs", "scripts/govkit-adapters.mjs", "scripts/evidence-controls.json"],
+      "expectsScripts": ["govkit:evidence"],
+      "dir": "evidence",
+      "controls": "scripts/evidence-controls.json",
+      "$comment": "enabled: null means not decided yet: the doctor shows a notice, never a failure. /govkit-init evidence-pack asks. dir: where packs are written (ignored by git). controls: the control mapping; govkit's default cites NIST CSF 2.0, the FFIEC IT Handbook and NCUA 12 CFR 748; point it at your auditor's mapping to use that instead."
+    },
     "tracker": {
       "enabled": null,
       "description": "Work tracked in GitHub Issues: labels, themed milestones, a pinned decision register, a closing format. Opt-in.",

@@ -1,6 +1,6 @@
 {
   "$comment": "govkit guardrail manifest. Written by /govkit-init, read by /govkit-doctor and /govkit config. This file is the DECLARED state; the doctor compares it against what is actually on disk and reports the difference. A guardrail you deliberately do not want is recorded here with enabled:false and a reason — so a missing guardrail is always either a recorded decision or a finding, never an accident.",
-  "govkitVersion": "0.22.0",
+  "govkitVersion": "0.23.0",
   "project": {
     "name": "govkit",
     "deployTarget": "none (users install the plugin from GitHub)",
@@ -17,61 +17,71 @@
     "docs/STANDARDS.md": "skills/govkit-init/templates/docs/STANDARDS.md",
     "scripts/govkit-ai.mjs": "skills/govkit-init/templates/scripts/govkit-ai.mjs",
     "scripts/govkit-sensitive.mjs": "skills/govkit-init/templates/scripts/govkit-sensitive.mjs",
+    "scripts/govkit-evidence.mjs": "skills/govkit-init/templates/scripts/govkit-evidence.mjs",
+    "scripts/evidence-controls.json": "skills/govkit-init/templates/scripts/evidence-controls.json",
     "$comment": "govkit runs its own guardrail files in place, from the templates it ships, instead of keeping a second copy (DEC-003 in docs/PROJECT-HUB.md). Each owned path maps to where the file actually is; the doctor, upgrade.mjs and the sdlc-docs workflow resolve through this map."
   },
   "files": {
     "$comment": "Written by /govkit-init and /govkit-init --upgrade, never by hand: for each file govkit owns, the release that wrote it and the sha256 of what it wrote (LF line endings). A file whose hash no longer matches was edited locally, and the upgrade will not replace it without an explicit yes.",
     "scripts/docs-sync-check.mjs": {
-      "version": "0.22.0",
+      "version": "0.23.0",
       "sha256": "2327986eb413c9a5cfd1de0135389e1f6788520b3cb9a0c919dbd8be21f4504e"
     },
     "scripts/govkit-doctor.mjs": {
-      "version": "0.22.0",
-      "sha256": "4fc25ff1256750ae34fe111e4b62f39cb9ebfec298a2de6c0e1de3c94864c277"
+      "version": "0.23.0",
+      "sha256": "920a516bec8339b4f0be2e0fe88727fc58b35474fecfbaec8e8c901691bdf1ca"
     },
     ".githooks/pre-push": {
-      "version": "0.22.0",
+      "version": "0.23.0",
       "sha256": "cff9f96c7973b453b68557f8591a7524a9ef6d4ed0c4c43b59eda5999f22cbb6"
     },
     ".githooks/install-hooks.sh": {
-      "version": "0.22.0",
+      "version": "0.23.0",
       "sha256": "805082669618d992e8e6cdb23fac7864a34a78d0239f16cc0ce70a3f6ea62f86"
     },
     "scripts/govkit-docsync.mjs": {
-      "version": "0.22.0",
+      "version": "0.23.0",
       "sha256": "a3b82f2d1abf1533cc2883900ea2adc6de898b3897e272e538bb21438f7bf43c"
     },
     ".github/workflows/govkit-docsync.yml": {
-      "version": "0.22.0",
+      "version": "0.23.0",
       "sha256": "d7ca88b25121cb55e96ba25ba1ae526efd607b3db20c5a0ae182ae5a46adac8a"
     },
     "scripts/daily-report/report.mjs": {
-      "version": "0.22.0",
+      "version": "0.23.0",
       "sha256": "92802fbd6656df4500ee76dbe62fd01a23da787f96fcdc4873f5bdd14eacdb68"
     },
     ".github/workflows/govkit-daily-report.yml": {
-      "version": "0.22.0",
+      "version": "0.23.0",
       "sha256": "0ad2f2dd9fad8fc6ae0b5241a66cd91353b5b5a2def11e41051b0d8a1163376a"
     },
     "scripts/govkit-adapters.mjs": {
-      "version": "0.22.0",
-      "sha256": "379cbc8471c6cef5b47785e400197bf9e8101f359ecb05388efd50e9b15c22d5"
+      "version": "0.23.0",
+      "sha256": "221da433279584f0afe00101c5bb59624eec040ac05444b642a584231a938015"
     },
     "docs/STANDARDS.md": {
-      "version": "0.22.0",
+      "version": "0.23.0",
       "sha256": "e9c8a1c035cafe03facea23e0e45f7af0422bb4d5c814ed9b5edc00131a14a83"
     },
     "scripts/govkit-ai.mjs": {
-      "version": "0.22.0",
+      "version": "0.23.0",
       "sha256": "23def2c336771e49c6c6a7ba4e783bee47b31dde9f5f8f18bef948139379cf60"
     },
     "scripts/govkit-sensitive.mjs": {
-      "version": "0.22.0",
+      "version": "0.23.0",
       "sha256": "efc82a3ae707def9b17701f9ac28daeb7638f1fe24c53f831b9ab0400592743f"
     },
     ".github/workflows/govkit-sensitive-paths.yml": {
-      "version": "0.22.0",
+      "version": "0.23.0",
       "sha256": "896afbb24f0c484709857f7424ed78231ac9d909fbd6763af887130f71770c0e"
+    },
+    "scripts/govkit-evidence.mjs": {
+      "version": "0.23.0",
+      "sha256": "93b0cb184ef12eb52d889ab6b454dded12331265b65b06c90decb2283d532a15"
+    },
+    "scripts/evidence-controls.json": {
+      "version": "0.23.0",
+      "sha256": "bd482c2b8a596902b89b293a0a68ea93dfd91b91b0d9e7773bccedee9a16625f"
     }
   },
   "upstreams": {
@@ -200,6 +210,14 @@
       ],
       "sessionHook": true,
       "$comment": "sessionHook: the plugin's Claude Code hook reminds a session to update the trackers before it ends, when the working branch gained code and no tracker changed; false turns it off for this repo. watchedPaths deliberately excludes docs/ — updating one doc must not mark every other doc stale, or the check cries wolf and gets ignored."
+    },
+    "evidence-pack": {
+      "enabled": true,
+      "description": "Audit evidence pack per release: changes, approvals, checks, gates, AI-assisted commits, exceptions first, mapped controls.",
+      "expects": ["scripts/govkit-evidence.mjs", "scripts/govkit-ai.mjs", "scripts/govkit-adapters.mjs", "scripts/evidence-controls.json"],
+      "expectsScripts": ["govkit:evidence"],
+      "dir": "evidence",
+      "controls": "skills/govkit-init/templates/scripts/evidence-controls.json"
     },
     "tracker": {
       "enabled": true,

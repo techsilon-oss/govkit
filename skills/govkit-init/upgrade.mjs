@@ -73,6 +73,10 @@ function sensitiveOn(m) {
   return a?.enabled === true && a?.sensitivePaths === true;
 }
 
+function evidenceOn(m) {
+  return m?.guardrails?.["evidence-pack"]?.enabled === true;
+}
+
 export const OWNED = [
   // The host and tracker adapters (0.14.0, #64). Always installed, like the doctor: the scripts
   // that import it (`requires`) can't run without it, so it is never skipped with a guardrail.
@@ -98,9 +102,18 @@ export const OWNED = [
     renamedFrom: { path: ".github/workflows/sdlc-docs.yml", template: ".github/workflows/sdlc-docs.yml" },
   },
   { path: "scripts/govkit-doctor.mjs", template: "scripts/govkit-doctor.mjs", guardrail: null },
-  // AI-agent governance (0.20.0, #66): which commits an agent helped write. Only when the agents
-  // module is on (opt-in, like the tracker).
-  { path: "scripts/govkit-ai.mjs", template: "scripts/govkit-ai.mjs", guardrail: "agents", when: (m) => m?.guardrails?.agents?.enabled === true },
+  // AI-agent governance (0.20.0, #66): which commits an agent helped write. When the agents
+  // module is on (opt-in, like the tracker), or the evidence pack, which imports it (0.23.0).
+  { path: "scripts/govkit-ai.mjs", template: "scripts/govkit-ai.mjs", guardrail: null, when: (m) => m?.guardrails?.agents?.enabled === true || evidenceOn(m) },
+  // The audit evidence pack (0.23.0, #67): only when its module is on.
+  {
+    path: "scripts/govkit-evidence.mjs",
+    template: "scripts/govkit-evidence.mjs",
+    guardrail: "evidence-pack",
+    when: evidenceOn,
+    requires: ["scripts/govkit-adapters.mjs", "scripts/govkit-ai.mjs"],
+  },
+  { path: "scripts/evidence-controls.json", template: "scripts/evidence-controls.json", guardrail: "evidence-pack", when: evidenceOn },
   // Stricter review for sensitive paths (0.21.0, #66): only with agents.sensitivePaths on.
   {
     path: "scripts/govkit-sensitive.mjs",

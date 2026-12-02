@@ -4,6 +4,23 @@ All notable changes to govkit. Format: [Keep a Changelog](https://keepachangelog
 
 **Files in your repo.** A plugin update does not change the files `/govkit-init` copied into a repo. When a release changes one, its entry says which; `/govkit-init --upgrade` (0.6.0+) brings them current.
 
+## [0.23.0] - 2026-12-02
+
+### Added
+- **An audit evidence pack for each release** (#67, first part). A new opt-in module, `evidence-pack`: `npm run govkit:evidence -- --release v1.4.0` writes `evidence/v1.4.0.json` (the record) and `evidence/v1.4.0.md` (made from it, for people).
+  - For each change in the release: its pull request, author, who merged it, each approval and whether it came from someone other than the author on the last commit, the checks at the merged commit and which the branch requires, the doc-sync result, the local release gate's verdict from its PR comment, linked work items, and whether an AI agent helped (trailer, or Git AI notes with line counts). Commits that came through no pull request are listed too.
+  - **Exceptions come first**, in plain words. Anything that couldn't be read is an exception, never a pass. `--check` prints them and exits 1 if there are any.
+  - **Controls each item may support**, from a data file you can replace: `scripts/evidence-controls.json` cites NIST CSF 2.0, the FFIEC IT Handbook and NCUA 12 CFR 748 by ID or section, with govkit's own one-line topics (decision D-011). SOC 2, ISO/IEC 27001 and PCI DSS aren't shipped, since their terms limit copying; the CRI Profile's licence bars it. The pack says "may support", never "complies".
+  - It reads GitHub with your own `gh` login, or `GITHUB_TOKEN` in CI, and writes only local files. It never posts or changes a setting.
+- New owned files, with the module on: `scripts/govkit-evidence.mjs` and `scripts/evidence-controls.json`. `scripts/govkit-ai.mjs` now also comes with this module, since the pack imports it.
+- `/govkit-init evidence-pack` sets it up; the doctor shows "evidence-pack — not decided" until you choose. `gitignore-snippet.txt` gains `evidence/`.
+
+### Changed
+- `scripts/govkit-adapters.mjs`: read-only evidence operations (`commitPrs`, `prDetail`, `prReviews`, `checkRuns`, `requiredChecks`, `prComments`) and `localGithubIdentity()` (DEC-008).
+- `scripts/govkit-doctor.mjs`: `evidence-pack` is an opt-in module.
+
+Changed in your repo: `scripts/govkit-adapters.mjs`, `scripts/govkit-doctor.mjs`. New with the module on: `scripts/govkit-evidence.mjs`, `scripts/evidence-controls.json`.
+
 ## [0.22.0] - 2026-12-02
 
 ### Added
