@@ -4,6 +4,17 @@ All notable changes to govkit. Format: [Keep a Changelog](https://keepachangelog
 
 **Files in your repo.** A plugin update does not change the files `/govkit-init` copied into a repo. When a release changes one, its entry says which; `/govkit-init --upgrade` (0.6.0+) brings them current.
 
+## [0.19.0] - 2026-12-02
+
+### Added
+- **`/govkit-init --adopt`, for a repo that already has its own guardrails** (#84). Such a repo often has the same checks under other names or in another language, such as `scripts/docs-sync-check.ts`, husky hooks or its own docs-audit workflow. A plain init would add a second copy of each.
+  - `--adopt` finds the repo's equivalents by what they do, not by govkit's file names, and shows them for you to confirm, one guardrail at a time.
+  - It writes **only `govkit.json`**. Each equivalent is turned off with a reason that names your own file, so `/govkit-doctor` reads it as a decision. The trackers point at your own status docs. Nothing of yours is changed.
+  - After that, the doctor, `--upgrade` and the update notice work as in any govkit repo. `--upgrade` offers govkit's other files one at a time.
+- `/govkit-init` suggests `--adopt` when it sees a repo with its own guardrails and no `govkit.json`, instead of scaffolding beside them.
+
+No file in your repo changes.
+
 ## [0.18.0] - 2026-12-02
 
 ### Added

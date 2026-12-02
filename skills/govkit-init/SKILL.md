@@ -1,8 +1,8 @@
 ---
 name: govkit-init
 description: Scaffold the core project guardrails (branch flow, Local Release Gate CI-fallback, PROJECT-HUB + PRIORITY-ROADMAP, generic CLAUDE.md) into the current project. Use when starting a new project, or to add govkit guardrails to an existing one. Non-destructive — creates missing files, appends/merges into existing ones, never overwrites. `/govkit-init --upgrade` brings the files govkit owns up to the installed version, replacing each only on an explicit yes.
-argument-hint: "[--skip <guardrail>]... | --upgrade | tracker"
-allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/modules.mjs" notes*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/tracker.mjs" labels*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/tracker.mjs" pins*)
+argument-hint: "[--skip <guardrail>]... | --upgrade | --adopt | tracker"
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/adopt.mjs" plan*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/modules.mjs" notes*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/tracker.mjs" labels*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/tracker.mjs" pins*)
 ---
 
 # govkit-init — scaffold project guardrails
@@ -11,7 +11,9 @@ Scaffolds the **minimal tier** of guardrails into the current working directory.
 
 **Principles:** non-destructive (never overwrite), idempotent (safe to re-run), report everything you did. Use only `git`, `gh`, `node`/`npm`. Do not run `npm install`, do not commit, and do not deploy — leave those to the user.
 
-Work through these steps in order. **With `--upgrade`, skip to [Upgrade](#upgrade--govkit-init---upgrade) instead.**
+Work through these steps in order. **With `--upgrade`, skip to [Upgrade](#upgrade--govkit-init---upgrade) instead. With `--adopt`, skip to [Adopt](#adopt--govkit-init---adopt) instead.**
+
+**A repo that already has its own guardrails** (its own release gate, a doc-sync or docs-audit script in another language, its own hooks, its own status docs, but no `govkit.json`): don't scaffold. A plain init skips only files with govkit's exact names, so it would add a second copy of each check. Suggest `--adopt` instead, and stop until the user chooses.
 
 ## Step 1 — Preflight
 
@@ -151,6 +153,18 @@ Every command below is `node "<this skill's base directory>/upgrade.mjs" …`, r
 8. **The REVIEW list.** `check` lists the tracked files outside govkit's own that still name an old script or path, with file and line. The upgrade changes none of them. Show the list and say they are the user's to fix; `oldNames.ignore` in `govkit.json` keeps one on purpose.
    **After a release that renamed something, run `/govkit-doctor`.** It lists remaining references to old names (CI steps running `npm run sdlc-docs:*`, `/sdlc` in docs) with file and line. Then point at [docs/UPGRADING.md](../../docs/UPGRADING.md) for anything the upgrade can't do (the trackers' `last checked` line).
 9. Tell the user to review `git diff` and commit it as one change (`chore(govkit): upgrade to <version>`). Do not commit for them. On Windows, if an applied hook was untracked, remind them to `git update-index --chmod=+x .githooks/<name>` after `git add`.
+
+## Adopt — `/govkit-init --adopt`
+
+For a repo that already has its own guardrails and no `govkit.json`. It writes **only `govkit.json`**: every check the repo already has stays the repo's own, and govkit records it as a decision. Every command below is `node "<this skill's base directory>/adopt.mjs" …`, run from the repo root.
+
+1. **`plan`** and show the report. It refuses when `govkit.json` exists: then say to use `--upgrade`, and stop. For each guardrail it lists what the repo already has that does the same job, found by purpose, not by govkit's file names: for example `scripts/docs-sync-check.ts`, a husky hook, a docs-audit workflow, `release-please`. It also lists the status docs the trackers will point at, and the branches it read.
+2. **Confirm each match with the user, one guardrail at a time.** A match is a guess. If the user says a match is wrong (the file does something else), note `--keep <guardrail>`: that guardrail stays on, and the doctor will report it as missing. If the user wants a guardrail off that nothing matched, note `--skip <guardrail>`.
+3. **Check the branches** it read (`working` and `release`). If they're wrong, fix them in `govkit.json` after the write.
+4. **`write`** with the notes from step 2. It writes `govkit.json` and nothing else: each found equivalent is `enabled: false` with a `skippedReason` naming the repo's own file, the trackers point at the repo's own status docs, Supabase is off when the repo doesn't use it, and an `adopted` entry records the date and version.
+5. **Run `/govkit-doctor`.** Every adopted equivalent reads as "skipped by decision", with its reason.
+6. **What govkit can add.** Run `/govkit-init --upgrade`: it lists govkit's files the repo doesn't have yet as `missing` (`scripts/govkit-doctor.mjs`, `docs/STANDARDS.md`). Offer each, **default no** here, because this repo has its own way of working. Don't add the `CLAUDE.md` block unless the user asks: show it next to the repo's own rules first, since it may repeat them.
+7. Tell the user to review `govkit.json` and commit it: `chore(govkit): adopt govkit`. Don't commit for them. `.govkit/session.md`, if present, is unchanged, and so is its trust.
 
 ## The tracker module (`/govkit-init tracker`)
 

@@ -21,6 +21,8 @@ claude plugin install govkit
 
 Then, in Claude Code, at the root of your repo, run **`/govkit-init`**. Start each work session with **`/govkit-session status`**. For questions, run **`/govkit-help`**.
 
+**Your repo already has its own checks?** For example, its own release gate, a doc-sync script in TypeScript, or husky hooks. Run **`/govkit-init --adopt`** instead. It finds what you already have by what each file does, and writes only `govkit.json`. Each of your checks stays yours, and govkit records it as a decision. A plain `/govkit-init` would add a second copy of each check.
+
 ---
 
 ## Features
