@@ -1,6 +1,6 @@
 # govkit — Project Hub
 
-last checked 2026-11-14
+last checked 2026-12-02
 
 > Decisions, current state, and session-to-session context. `/govkit-session status` reads this file. Repo facts (branches, tags, CI, issue counts) are not copied here: `npm run docs:sync-check` and `npm run release:check -- --pr` print them from git and GitHub.
 
@@ -9,9 +9,12 @@ last checked 2026-11-14
 - **Stage:** live. Public on GitHub, installed from the marketplace (`claude plugin install govkit --marketplace techsilon-oss/govkit`).
 - **Released:** the latest `v*` tag; `CHANGELOG.md` has the history.
 - **Health:** `npm test`, and CI on every PR (`.github/workflows/ci.yml`). `main` is protected: a PR and green **Validate and test**, **DCO sign-off** and **Plain words** are required. `v*` tags can't be moved or deleted (ruleset).
-- **Last session:** #52 and #49 are done (0.12.2 and 0.13.0 shipped, each tagged with a Release). #53 is done: 0.13.1 shipped (Apache-2.0 with a `NOTICE`, the README footer, and the org's DCO and plain-words checks in CI), and the two checks are required on `main`, with a ruleset protecting `v*` tags. govkit runs its own weekly status report on the pinned issue #41 (Mondays ~07:00 UTC, `skipQuietDays`). govkit tracks its own work with the tracker (register #38; categories now/next/later/triage). The e2e repo `jisujit/govkit-e2e` is kept, its schedule disabled (enable, run, disable for each manual test).
+- **Last session:** planning only, no release. D-002 decided (DEC-008): GitHub stays the default; the code host and the tracker go behind adapters. Opened #64 to #71: adapters, kit family, AI-agent governance, audit evidence pack, product research, Azure DevOps, delivery metrics, security kit. #15 rewritten (Jira as an add-on); #60 and #63 triaged.
+- **Standing setup:** govkit runs its own weekly status report on the pinned issue #41 (Mondays ~07:00 UTC, `skipQuietDays`) and tracks its work with the tracker (register #38; categories now/next/later/triage). The e2e repo `jisujit/govkit-e2e` is kept, its schedule disabled (enable, run, disable for each manual test).
 - **Now:** #51 (supabase-account rejects Supabase project-scoped tokens).
-- **Next, in order:** #47 (Before work / Before release steps), #48 (close: archive handoffs, record lessons), #61 (govkit default standard; a house standard adds to it), #29 (alias removal, not before 2026-11-28). #15 and #25 are ideas.
+- **Next, in order:** #47 (Before work / Before release steps), #48 (close: archive handoffs, record lessons), #61 (govkit default standard; a house standard adds to it), #29 (alias removal, due: the date has passed).
+- **Also next, order not set yet:** #64 (adapters; comes before #69 and #15), #65 (kit family, with #61), #66 (AI-agent governance), #67 (audit evidence pack), #68 (product research, before #66 and #67), #60 (`--upgrade` renames, with #29), #63 (session fallback without `release:status`).
+- **Later:** #69 (Azure DevOps; needs the owner action in #38), #70 (delivery metrics), #71 (security kit). #15 and #25 are ideas.
 
 ## Key Decisions Log
 
@@ -35,6 +38,9 @@ last checked 2026-11-14
 
 ### DEC-007: govkit names no client or consumer project
 **2026-11-14 · Active (D-001 in #38, #50). Replaces DEC-001.** govkit is a product anyone can install, so its files, templates and issues describe problems generically and name no client or consumer project. Provenance notes stay, in generic words ("generalised from an earlier in-house version"). Review enforces it; there is no automated check, because the list of names would itself name them, and a list kept in repository settings is one more thing to maintain. A consumer that edited its copy of a template keeps it; `/govkit-init --upgrade` reports it as `edited`.
+
+### DEC-008: GitHub is the default; the code host and the tracker sit behind adapters
+**2026-12-02 · Active (D-002 in #38). Replaces the 2026-10-29 note in #15.** GitHub (repos, Issues, Actions) stays the default and comes first. Where the code lives (`host`) and where the work is recorded (`tracker`) are two separate settings in `govkit.json`, because teams mix them (for example GitHub repos with Azure Boards while moving). Every script and skill calls one set of operations; only the adapter differs, so there is one module and one path, never a second product (#64). A missing setting means `github`, so existing repos need no edit. Azure DevOps comes through adapters (#69). Jira is a business-facing add-on on top of any tracker, never the work record (#15). Companion kits all follow the docs-kit way: detected, offered, reported, never built by govkit (#65).
 
 ## Session Handoff
 
@@ -65,3 +71,10 @@ last checked 2026-11-14
 - Lesson: the release check fails on the next PR until the last merge is tagged. Tag right after each merge, then rebase the next PR.
 - Local `npm test` on Windows fails some tests with `EPERM`/`ENOTEMPTY` while removing temp folders, on a clean `main` too. Linux CI is the check.
 - Triaged #47, #48, #50, #51. D-001 decided (b): DEC-007 replaces DEC-001. Shipped 0.13.2 (#59, for #50), tagged with a Release: no client or consumer project names in files or issue text; no automated name check (a list of names would itself name them). Opened #61: govkit ships a default standard, and a house standard adds to it.
+
+### Session 3 — 2026-12-01 to 2026-12-02 — planning: adapters, kits, governance stories
+- Status read: docs current, 0.13.2 tagged, #60 and #63 had no category (now `next`).
+- D-002 decided, recorded as DEC-008: GitHub stays the default; host and tracker behind adapters; Jira an add-on (#15 rewritten); all kits follow the docs-kit way.
+- Opened #64 (adapters, no behaviour change, with a 0.13.2 upgrade test), #65 (kit family: add later, remove, upgrade), #66 (AI-agent governance, including personal access tokens), #67 (audit evidence pack), #68 (product research; Git AI first), #69 (Azure DevOps), #70 (delivery metrics), #71 (security kit).
+- Owner action in #38: create the Azure DevOps test organisation, needed for #69 only.
+- #29's date has passed: the next minor release removes the aliases, after checking that no consumer still uses them.
