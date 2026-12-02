@@ -1,147 +1,250 @@
 # govkit
 
-A **Claude Code plugin** that scaffolds the core build/deploy guardrails into any project in one command — `/govkit-init`. It gives you a consistent governance spine (branch flow, a CI-fallback **Local Release Gate**, `PROJECT-HUB`/`PRIORITY-ROADMAP`, a generic `/govkit-session`) without copy-pasting between repos.
+govkit is a Claude Code plugin that puts the same guardrails into every repo you work in, and keeps them working.
 
-Decoupled and self-contained: it depends on nothing beyond `git`, the `gh` CLI, and Node/npm.
+## What you get
+
+- **Nobody pushes straight to `main`.** Every change goes through a pull request, and every merge waits for your explicit "merge it".
+- **A session starts from facts, not from old notes.** At the start of a session you see what git and GitHub say next to what your docs say, and a warning when a doc is older than the code.
+- **Code does not ship without its doc.** A check on each pull request fails when code changed and the doc you paired with it did not.
+- **You can still release when GitHub Actions can't run.** The release gate runs your CI checks on your machine and posts the result on the pull request.
+- **You know what is missing.** `/govkit-doctor` lists each guardrail as on, off by a recorded decision, or missing.
 
 ## Quick start
 
-```bash
-claude plugin install govkit --marketplace techsilon-oss/govkit   # once per machine
-```
-
-Then, in Claude Code, from your project's root: **`/govkit-init`** to scaffold the guardrails, and **`/govkit-session status`** at the start of each session. Questions: **`/govkit-help`**.
----
-
-## Where govkit sits — read this before changing anything
-
-Three repos, one methodology, **strictly one-way dependencies**. govkit is the middle layer.
-
-```
-  release-gate-kit          ONE capability, standalone
-  techsilon-oss (public)    The local CI-fallback gate, and nothing else.
-         ▲                  Deliberately its own repo so it can be dropped into ANY
-         │ vendored by      project, in any stack, with zero governance buy-in.
-         │
-  govkit                    THE TRANSFERABLE SPINE  ← you are here
-  techsilon-oss (public)    Skills (/govkit-init, /govkit-session, /govkit-doctor), guardrail
-         ▲                  templates, tracker convention. Product-agnostic: nothing
-         │ consumed by      here names a company, a client, or a stack.
-         │
-  dev-standards             THE HOUSE LAYER
-  techsilon-apps (private)  TechSilon's delta on top: stack runbooks (Supabase, Vercel,
-         ▲                  Resend, Cloudflare), the user CLAUDE.md profile, the
-         │ applied to       guardrails cheatsheet. CONSUMES govkit, never competes.
-         │
-  consumer repos            The actual products.
-  (your projects)           Install the govkit plugin per machine, scaffold guardrails
-                            per repo, follow dev-standards for house specifics.
-```
-
-**Nothing upstream ever references a consumer.** Context flows down only.
-
-### Where do I file a change?
-
-| The change is… | Goes in |
-|---|---|
-| A bug or feature in the release gate itself | **release-gate-kit** — then re-vendor into govkit |
-| A guardrail, skill, or scaffolding rule that any project would want | **govkit** |
-| TechSilon-specific: a stack runbook, house convention, the user profile | **dev-standards** |
-| True only of one product | **that project's own repo** |
-
-Ask "would a stranger's project want this?" — if yes it belongs here or in release-gate-kit, not in the house layer.
-
-### Why release-gate-kit is separate rather than folded in
-
-So the gate can be used **on its own**. It solves one problem — reproducing CI checks locally when Actions can't run — and that problem exists for people who want nothing to do with a governance spine. Folding it into govkit would force adopting the whole methodology to get one script.
-
-govkit **vendors** a copy so `/govkit-init` works offline and in one step. release-gate-kit stays canonical: fix bugs there, then re-vendor. `/govkit-doctor` reports the vendored version.
-
----
-
----
-
-## Prerequisites (per machine)
-
-- **Claude Code** (govkit is a plugin).
-- **git**.
-- **GitHub CLI (`gh`)**, authenticated: `gh auth login`. (Used by `/govkit-session` and the release gate's `--pr`.)
-- **Node + npm**. The release gate runs via `tsx`, which is added **per project** as a devDependency (`npm i -D tsx`) — not a machine-global tool.
-
-govkit does **not** require the `superpowers` plugin (optional companion), any other plugin, MCP servers, or Python. It ships one Claude Code hook of its own (see *The session hook*); it does nothing in a repo without `govkit.json`.
-
-## Install / enable
-
-govkit is used **from within Claude Code**, after a one-time per-machine install:
+In a terminal, once per machine:
 
 ```bash
 claude plugin marketplace add techsilon-oss/govkit
 claude plugin install govkit
 ```
 
-Restart Claude Code if the skills don't appear immediately. Once installed, `/govkit-init` and `/govkit-session` are available in every project on that machine.
+Then, in Claude Code, at the root of your repo, run **`/govkit-init`**. Start each work session with **`/govkit-session status`**. For questions, run **`/govkit-help`**.
 
-## Usage — new project
+---
 
-```bash
-mkdir my-app && cd my-app && git init
-# in Claude Code, from this directory:
-/govkit-init
-# answer ~4 prompts (project name, working branch, package manager, deploy target)
-npm i -D tsx          # the release gate runs on tsx
-npm run release-gate  # try it
-```
+## Features
 
-`/govkit-init` creates: `CLAUDE.md`, `docs/PROJECT-HUB.md`, `docs/PRIORITY-ROADMAP.md`, `scripts/release-gate.ts`, `release-gate.config.json`, and `.gitignore` entries. Then edit `release-gate.config.json` so its `checks` match your real CI jobs.
+Each feature below says what you get, how to set it up, and how to fix the common problems. Each one links to its guide for the detail. `/govkit-init` sets up all of them in one run and shows you each one's note before you say yes.
 
-## Usage — existing project
+### Branch flow and merge rules
 
-```bash
-# in Claude Code, from the project root:
-/govkit-init
-```
+**What you get.** Work goes from a feature branch to a pull request to `main`. A git hook stops a push straight to `main` and prints the `gh pr create` command to use instead. Your `CLAUDE.md` gets a govkit block that tells Claude Code the same rules: a pull request for every change, and no merge without your explicit approval. Green CI is required, but it is not enough.
 
-It is **non-destructive**:
-- Missing files are **created**.
-- An existing `CLAUDE.md` gets a govkit guardrails block **appended** (between `<!-- govkit:start -->`/`<!-- govkit:end -->` markers) — your content is untouched.
-- An existing `package.json` gets the `release-gate` scripts **merged** in (existing keys preserved).
-- `.gitignore` gets any missing lines appended.
+**Set up.** `/govkit-init` writes the hook and the `CLAUDE.md` block. Run `npm install` once in each clone: its `prepare` script turns the hook on.
 
-It prints a created/appended/merged/skipped summary, and **re-running is safe** (idempotent — it detects the markers/keys and skips). Review the summary, then `npm i -D tsx` and edit `release-gate.config.json`.
+**Common problems.**
+- If a push to `main` is not stopped, run `npm run prepare` in that clone. The hook works only after `core.hooksPath` points at `.githooks`.
+- If the hook does nothing after a Windows checkout, check that `.gitattributes` has the line govkit added. With CRLF line endings, git can't run the hook and skips it without a message.
 
-## Upgrading
+Guides: [pre-push-hook](docs/modules/pre-push-hook.md), [trackers](docs/modules/trackers.md).
 
-A plugin update reaches the skills and the session hook straight away. It does **not** reach the files `/govkit-init` copied into each repo (the scripts, the hooks, the doc-sync workflow), and re-running init skips files that exist. To bring those up to date, from the project root, on a clean working tree:
+### Project memory: the hub, decisions and lessons
 
-```bash
-# in Claude Code, after updating the plugin:
-/govkit-init --upgrade
-```
+**What you get.** `docs/PROJECT-HUB.md` holds the current status, the decisions log (`DEC-001`, …) and a handoff note for each session. A new session reads it and knows where things stand. From 0.15.0, the close of a session keeps the hub short, because old handoffs move to an archive. Lessons go into `docs/LESSONS.md` as numbered entries (`L-001`, …), so a mistake is not made twice.
 
-It hashes each owned file against every govkit release and reports it as **current**, **outdated** (identical to an older release; safe to replace) or **edited** (matches no release). For each one it shows the diff and replaces it only on your yes, defaulting to no for edited files and for a `CLAUDE.md` govkit block you changed (an unedited block from an older release is offered like any outdated file). When you decline, it saves that diff to `.git/govkit/upgrade-<name>.diff` so you can take only the lines you want. Then review `git diff` and commit the upgrade as one change.
+**Set up.** `/govkit-init` writes the hub, the roadmap and the lessons file. Fill in the hub's status and your first decisions.
 
-A release that renames something also moves the file, and tells you what else changes. **Upgrading to 0.8.0 renames `/sdlc` and `/sdlc-docs`: follow [docs/UPGRADING.md](docs/UPGRADING.md).**
+**Common problems.**
+- If the hub has grown long, set `guardrails.trackers.handoffs` in `govkit.json`. The [trackers guide](docs/modules/trackers.md#turn-on-the-handoff-archive-and-lessons-in-an-existing-repo) has the steps.
+- If the doctor reports a missing lessons file, create the file or remove the `lessons` key.
 
-`/govkit-doctor` reports outdated files too. Both run from the plugin, so they know about releases newer than the repo's own scripts. Works on repos initialised by any release from 0.2.0 on, with no manual steps first. A 0.1.0 repo has no `govkit.json`: run `/govkit-init` first.
+### A session that starts from the facts
 
-**Running govkit's files from somewhere else?** Map each owned path to where the file is, in `govkit.json` `paths` (for example `"scripts/docs-sync-check.mjs": "tools/docs-sync-check.mjs"`). The doctor, `--upgrade` and the doc-sync workflow all look there. A value must stay inside the repo: absolute paths, `..` that climbs out, and symlinks that leave are refused. Whether or not you use `paths`, `--upgrade` writes only regular files: an owned file that is a symlink, or sits in a symlinked directory, is refused. govkit itself uses this to run its guardrails straight from its templates.
+**What you get.** `/govkit-session status` first prints what git and GitHub report: branches, tags, the last CI run, open issues. Then it reads your docs against those facts. Where they disagree, the repo is right, and the session fixes the doc first. Each doc has a `last checked <date>` line. A doc that is older than the newest code is stale, and the check says so.
 
-**Files that need each other.** From 0.14.0, `scripts/docs-sync-check.mjs` and the status report import `scripts/govkit-adapters.mjs`. `--upgrade` offers them together and refuses to write one without the other, or to `paths` them into places where the import can't find the adapters.
+A Claude Code hook watches the other end of the session. If the working branch got new code and no doc changed, it asks once for the session close before Claude stops.
 
-## Where your code and work live
+**Set up.** Nothing. `/govkit-init` installs it. Start each session with `/govkit-session status`.
 
-govkit's scripts ask for facts ("the default branch", "the open work items") and post the status report through **adapters**, in `scripts/govkit-adapters.mjs`. Two settings in `govkit.json` choose them (DEC-008):
+**Common problems.**
+- If a doc is reported stale, read it against the facts printed above it, fix what drifted, and update its `last checked` date in the same commit.
+- If a fact says `unknown (gh unavailable)`, install the GitHub CLI or run `gh auth login`.
+- To turn off the hook in one repo, set `"sessionHook": false` under `guardrails["docs-sync-check"]` in `govkit.json`.
+
+Guide: [docs-sync-check](docs/modules/docs-sync-check.md).
+
+### The work session: plan, build, close
+
+**What you get.** `/govkit-session <task>` runs one development cycle: plan, build with tests, verify, and commit with a conventional message. `/govkit-session close` runs the close checklist: tag a release, close the issue with a summary, update the hub, archive old handoffs, and record lessons.
+
+Your repo can add its own steps at five points in `.govkit/session.md`: **On start**, **Before work**, **Before commit**, **Before release** and **On close**. A step is an instruction to follow or a command to run. A command that fails stops the steps after it.
+
+**Set up.**
+1. Create `.govkit/session.md`.
+2. Add a `##` section for each point you need.
+3. Run `/govkit-session status`. It shows the file and gives you one `trust` command.
+4. Run that command yourself.
+
+**Common problems.**
+- If your steps do not run, the file is not trusted, or it changed after you trusted it. Run the `trust` command again. Claude never runs it for you, because a repo you clone could use the file to run commands.
+- "Before commit" and "Before release" run only inside `/govkit-session`. For a check on every commit, use a git hook or CI.
+
+Guide: [EXTENDING.md](docs/EXTENDING.md).
+
+### Docs that change with the code
+
+**What you get.** On every pull request, a GitHub Actions check compares the changed files with a map you write: "when this code changes, that doc changes too". It warns on a pull request to the working branch. It fails a pull request to the release branch.
+
+**Set up.**
+1. Open `scripts/source-doc-map.json`.
+2. Replace the example pairs with your own.
+3. Commit the file.
+
+**Common problems.**
+- If the check fails on a pull request, update the mapped doc in the same pull request.
+- If a pair usually does not hold, move it to `warn` in `scripts/source-doc-map.json`. See the [doc-sync guide](docs/modules/doc-sync.md#fix-a-finding).
+
+### Release when CI can't run
+
+**What you get.** When GitHub Actions can't run (the monthly minutes are used up, or there is an outage), `npm run release-gate` runs your CI checks on your machine. It prints a PASS or FAIL scorecard. With `-- --pr <number>`, it posts the result on the pull request. It is the substitute for CI, never a way around it: you merge only on PASS.
+
+**Set up.**
+1. Run `npm i -D tsx`.
+2. Open `release-gate.config.json`.
+3. Make its `checks` the same as your CI jobs.
+
+**Common problems.**
+- If a check passes in CI but fails in the gate, compare the command in `release-gate.config.json` with the command in your workflow.
+- The gate itself comes from [release-gate-kit](https://github.com/techsilon-oss/release-gate-kit). Report a bug in the gate there.
+
+Guide: [release-gate](docs/modules/release-gate.md).
+
+### Versions and release tags
+
+**What you get.** `npm run release:bump` sets the version as the last commit of a release pull request. `npm run release:tag` tags the merge commit after the merge. `npm run release:status` reports a release that has no tag, or a release branch that moved without a version bump. A release tag never moves.
+
+**Set up.** Nothing. `/govkit-init` adds the scripts.
+
+**Common problems.**
+- If `release:status` reports an untagged release, run `npm run release:tag`.
+- If your repo has no `release:status` script, `/govkit-session` says so and gives you the `git` commands that answer the same question.
+
+Guide: [versioning](docs/modules/versioning.md).
+
+### Work tracking, the decision register and the status report
+
+**What you get.** Your stories, bugs and ideas are GitHub issues with standard labels and one launch category each. One pinned issue, the decision register, lists what only an owner can do or decide. A closed issue gets a one-line summary of what the user gains. If you choose, a scheduled report posts the week's work to the team as an issue comment or an email.
+
+**Set up.** This module is opt-in. Run `/govkit-init tracker`. It shows what it will create on GitHub and creates it only after you say yes.
+
+**Common problems.**
+- If the report says "Some numbers are incomplete", a GitHub API call failed. The next run tries again.
+- If an issue counts as "to triage", give it one launch-category label.
+
+Guide: [tracker](docs/modules/tracker.md).
+
+### Is the repo set up? `/govkit-doctor`
+
+**What you get.** Every guardrail is **OK**, **SKIPPED** (off, with a recorded reason) or **MISSING** (declared on, but not there). Each finding links to its fix. A guardrail is never silently absent.
+
+**Set up.** Nothing. Run `/govkit-doctor`. In CI, run `node scripts/govkit-doctor.mjs --ci`. It exits 1 when a declared guardrail is missing.
+
+**Common problems.**
+- If a guardrail is MISSING, run `/govkit-init`. It creates only what is absent.
+- If you do not want a guardrail, set `enabled: false` and a `skippedReason` in `govkit.json`. It is then a decision, not a finding.
+
+### One account per repo for Supabase
+
+**What you get.** `npm run supabase -- <command>` runs the Supabase CLI with this repo's own token, from `.env`. It refuses to run unless the token can see the projects in `supabase/projects.json`. A machine logged in to several Supabase accounts can't apply a migration to the wrong one. A project-scoped token is enough.
+
+**Set up.** `/govkit-init` offers it only when the repo uses Supabase. Fill in `supabase/projects.json`, then put the token in `.env`.
+
+**Common problems.**
+- If it says "placeholder values", fill in `supabase/projects.json`.
+- If it says the token belongs to a different account, make a token in the account that owns the projects, and put it in `.env`.
+
+Guide: [supabase-account](docs/modules/supabase-account.md).
+
+### Where your code and work live
+
+**What you get.** govkit's scripts reach GitHub only through adapters in `scripts/govkit-adapters.mjs`. Two settings in `govkit.json` choose them:
 
 | Setting | Means | Values |
 |---|---|---|
-| `host` | Where the code and CI live | `github` (default) · `azure-devops` (planned, #69) |
+| `host` | Where the code and CI live | `github` (default) · `azure-devops` (planned, [#69](https://github.com/techsilon-oss/govkit/issues/69)) |
 | `tracker` | Where the work is recorded | `github` (default) · `azure-boards` (planned, #69) |
 
-Leave both out to use GitHub, as every repo did before 0.14.0. A value that is planned but not built yet makes the ground truth show "unknown" and the status report stop with a plain message; `/govkit-doctor` reports it. Jira, as a business-facing view on top of any tracker, is #15.
+**Set up.** Nothing for GitHub. Leave both settings out.
+
+**Common problems.**
+- If the facts say "not built yet", the setting names a planned adapter. Remove the setting to use GitHub.
+- For Jira as a business view on top of any tracker, see [#15](https://github.com/techsilon-oss/govkit/issues/15).
+
+### docs-kit, when the repo uses it
+
+**What you get.** If your repo has `docs-kit.json`, `/govkit-doctor` reports the docs check. `/govkit-session status` lists the notes waiting to be filed and the how-tos due for review. govkit installs nothing for it: the docs layout belongs to docs-kit.
+
+**Set up.** Install [docs-kit](https://github.com/techsilon-oss/docs-kit) in the repo. govkit finds it.
+
+Guide: [docs-kit](docs/modules/docs-kit.md).
+
+---
+
+## The kit family
+
+These kits work alone. Each one solves one problem. govkit connects them when you use it.
+
+| Kit | What you get | Use it alone | With govkit |
+|---|---|---|---|
+| [govkit](https://github.com/techsilon-oss/govkit) | Guardrails for a repo: a protected branch flow, a doc-sync check, a status report, a decision register, and session rules for Claude Code. | Yes. | It is the hub. |
+| [release-gate-kit](https://github.com/techsilon-oss/release-gate-kit) | Your CI checks, run on your own machine when GitHub Actions can't run. The result is posted on the pull request. | Yes. Copy two files. | govkit installs a copy as its release-gate module. |
+| [docs-kit](https://github.com/techsilon-oss/docs-kit) | One place for every doc. A test fails when a doc is in the wrong place. Moving a doc fixes every link to it. | Yes. | govkit finds `docs-kit.json`. `/govkit-doctor` reports the docs check. `/govkit-session` lists the waiting pins and the how-tos due for review. |
+| [qa-kit](https://github.com/techsilon-oss/qa-kit) | A record for each feature and its test cases. A check fails when the code, the record and the tests disagree. Pre-release. | Yes. | Not connected yet ([govkit#65](https://github.com/techsilon-oss/govkit/issues/65)). |
+| [gh-runner-kit](https://github.com/techsilon-oss/gh-runner-kit) | GitHub Actions jobs on your own machines. A job moves to a GitHub-hosted runner when yours are off. | Yes. | Not connected. It works with any repo on GitHub. |
+
+**Where does a change go?**
+
+| The change is… | It goes in |
+|---|---|
+| A bug or a feature in the release gate | release-gate-kit. govkit then takes the new copy. |
+| A guardrail, skill or rule that any project would want | govkit |
+| A rule only your company uses | your company's own standard, if it has one |
+| True of one project only | that project's repo |
+
+Dependencies run one way: release-gate-kit, then govkit, then your company's standard, then your project. Nothing upstream names a project that uses it.
+
+## What govkit does on your machine
+
+**What it needs.** Claude Code, `git`, Node 22 or later, and the GitHub CLI (`gh`), signed in with `gh auth login`. The release gate also needs `tsx` as a dev dependency in each repo. govkit needs no other plugin, no MCP server and no Python.
+
+**The session hook** is the only part that runs without being asked. It runs when a session starts and when it stops, in the repo Claude Code is working in. Source: [`hooks/docs-freshness.mjs`](hooks/docs-freshness.mjs).
+
+- **Does nothing** in a repo without `govkit.json`, or with `"sessionHook": false` under `guardrails["docs-sync-check"]`.
+- **Reads:** `govkit.json`, the declared dates in the tracker docs, and git's refs, log, diff and status. It makes no `gh` calls.
+- **Network:** git, to the repo's own `origin`, and nothing else. It runs `git ls-remote --heads origin <working branch>` when a session starts and at each stop (8-second limit). At stop it also runs `git fetch origin <working branch>`, only when origin's tip moved during the session, for example because a pull request merged on GitHub (20-second limit). No other hosts, no telemetry, no analytics.
+- **Writes, all inside `.git/`:** its session state in `.git/govkit/session-*.json` (not tracked, removed after 14 days). When the stop-time fetch runs, git updates `origin/<working branch>` and writes `FETCH_HEAD`, the same as a `git fetch` you run. It never touches your working tree, the index or your local branches.
+- **Never reads `.govkit/session.md`.** A repo's own steps run only inside `/govkit-session`, and only after you trust that file. The trust record is `.git/govkit/session-trust.json`, never committed. See [EXTENDING.md](docs/EXTENDING.md).
+- **Says:** at session start, a note if a tracker is stale. At stop, once per change, a request for the session close when the working branch got code and no tracker changed.
+
+**The skills** run only when you call them, through Claude Code's normal permissions. `/govkit-init` writes the files listed under [What it scaffolds](#what-it-scaffolds). `--upgrade` replaces a file govkit owns only after your yes. Neither one commits. `/govkit-session` and the release gate call `gh` for your GitHub repo. The scripts that init installs run only when you or your CI run them.
+## Upgrading
+
+A plugin update reaches the skills and the session hook at once. It does **not** change the files `/govkit-init` copied into your repo. To bring those up to date:
+
+1. Update the plugin.
+2. Commit or stash your work, so the working tree is clean.
+3. In Claude Code, at the repo root, run `/govkit-init --upgrade`.
+4. For each file it lists, read the diff and answer yes or no.
+5. Read `git diff`, then commit the upgrade as one change.
+
+Each file govkit owns is **current**, **outdated** (the same as an older release, so safe to replace) or **edited** (it matches no release). An edited file defaults to no. When you say no, the diff is saved to `.git/govkit/upgrade-<name>.diff`, so you can take only the lines you want.
+
+**Common problems.**
+- If `--upgrade` refuses because the tree is not clean, commit or stash first.
+- If it says one file "needs" another, accept both. From 0.14.0, `scripts/docs-sync-check.mjs` and the status report need `scripts/govkit-adapters.mjs`.
+- If you keep govkit's files somewhere else, map each path in `govkit.json` `paths`, for example `"scripts/docs-sync-check.mjs": "tools/docs-sync-check.mjs"`. A path must stay inside the repo.
+- If a release renamed something, follow [docs/UPGRADING.md](docs/UPGRADING.md).
+
+## How to uninstall
+
+1. Run `claude plugin uninstall govkit`. The skills and the session hook go with it.
+2. Keep or delete the files `/govkit-init` created. They are yours, and they work without the plugin.
+3. Delete `.git/govkit/` in each repo, if you want no trace.
 
 ## What it scaffolds
 
-**All modules are installed by default**, and `/govkit-init` shows each one's note before you say yes. Excluding one takes `--skip <name>` and a recorded reason, so a gap is always a decision you can point at — never an oversight.
+All modules are on by default, except `tracker`, which you choose. `/govkit-init` shows each module's note before you say yes. To leave one out, run it with `--skip <name>` and give a reason. The reason is recorded in `govkit.json`, so a gap is always a decision you can point at.
 
 <!-- modules:start: generated from module.json by tools/build-module-table.mjs; do not edit by hand -->
 | Module | You get | Changes outside your code | Costs | Default |
@@ -158,100 +261,42 @@ Leave both out to use GitHub, as every repo did before 0.14.0. A value that is p
 | [`docs-kit`](docs/modules/docs-kit.md) | /govkit-doctor says docs-kit is configured, its version, and the result of docs-kit check. /govkit-session status lists the pins waiting in docs/notes/ and the how-tos past their last_checked limit; /govkit-session close runs docs-kit check and asks whether anything from the session should be pinned. govkit builds nothing about docs layout: that is docs-kit's. | Nothing. | Nothing. docs-kit check is the repo's own docs-kit, so the session asks before running it. | detected |
 <!-- modules:end -->
 
-Each module's guide (linked in the first column) has its setup, how to fix what the doctor reports, and how to undo it. Every module's choices are recorded in **`govkit.json`**: what's installed, and what was skipped and why.
-
-Plus the skills `/govkit-init`, `/govkit-session`, `/govkit-docsync` and `/govkit-doctor` (from the plugin, not copied per repo).
-
-The `.mjs` runners are **dependency-free** — Node built-ins and `git` only, no install step.
-
-## Two checks, two different questions
-
-[`doc-sync`](docs/modules/doc-sync.md) asks *"did code change without its doc?"*, a diff question answered per PR. [`docs-sync-check`](docs/modules/docs-sync-check.md) asks *"do the trackers still match the repo?"*, which involves no diff at all. Neither replaces the other; each guide says why.
-
-## The session hook
-
-`docs-sync-check` finds a stale tracker only when someone runs it, which in practice is the **next** session's status read. The session that caused the drift (it merged a PR, then ended without the `/govkit-session` session close) is gone by then. This happened again and again in every govkit repo.
-
-So the plugin ships a Claude Code hook (`hooks/hooks.json` → `hooks/docs-freshness.mjs`) that watches the moment drift starts:
-
-- **Session start:** records where the working branch is, locally and on `origin`. If a tracker is already stale, it tells the session before any work starts.
-- **Stop:** if the working branch gained code commits during this session (a local commit, or a PR merged on GitHub) and **no tracker changed**, it blocks the stop **once** for that state and says why. Claude then does the session close, or says that more work follows. Feature-branch commits do not count, so work in progress is not nagged.
-
-It comes with the plugin, so a plugin update reaches every repo on the machine at once; nothing is copied per repo. It is a silent no-op without `govkit.json`. Opt out per repo with `"sessionHook": false` under `guardrails["docs-sync-check"]` in `govkit.json`. State lives in `.git/govkit/` (untracked, pruned after 14 days).
-
-## What govkit does on your machine
-
-**The session hook** is the only part that runs without being asked. It runs at session start and at stop, in the repo Claude Code is working in. Source: [`hooks/docs-freshness.mjs`](hooks/docs-freshness.mjs).
-
-- **Does nothing** in a repo without `govkit.json`, or with `"sessionHook": false` under `guardrails["docs-sync-check"]`.
-- **Reads:** `govkit.json`, the declared dates in the tracker docs, and git's refs, log, diff and status. It makes no `gh` calls.
-- **Network:** git, to the repo's own `origin`, and nothing else. It runs `git ls-remote --heads origin <working branch>` when a session first starts and at each stop (8 s limit). At stop it also runs `git fetch origin <working branch>`, only when origin's tip moved during the session, for example because a PR merged on GitHub (20 s limit). No other hosts, no telemetry, no analytics.
-- **Writes, all inside `.git/`:** its session state in `.git/govkit/session-*.json` (untracked, pruned after 14 days). When the stop-time fetch runs, git updates the remote-tracking ref `origin/<working branch>`, stores the fetched objects and writes `FETCH_HEAD`, exactly as a `git fetch` you ran yourself would. It never touches your working tree, the index or your local branches.
-- **Never reads `.govkit/session.md`.** A repo's own steps run only inside `/govkit-session`, and only after you have trusted that file. The trust record is `.git/govkit/session-trust.json` (its hash; never committed). See [docs/EXTENDING.md](docs/EXTENDING.md).
-- **Says:** at session start, a note into the session if a tracker is stale. At stop, once per change, it asks for the session-close checklist when the working branch gained code and no tracker changed.
-
-**The skills** run only when you invoke them, and act through Claude Code's normal tool permissions. `/govkit-init` writes the files listed under [What it scaffolds](#what-it-scaffolds) into your repo; `--upgrade` replaces owned files only on your yes. The one file it edits that it does not own is `package.json`, and only when a release renames a script runner (0.8.0): just the scripts that run the old file, shown as a diff first. Neither commits. `/govkit-session` and the release gate use `gh` against your GitHub repo. The scripts init installs run only when you or your CI run them.
-
-**To remove govkit:** `claude plugin uninstall govkit`. The hook and skills go with it. Files `/govkit-init` created stay in your repo, because they are yours: keep using them without the plugin, or delete them, along with `.git/govkit/`.
-
-## `/govkit-doctor` — is this project actually conformant?
-
-Every other guardrail checks the code. This one checks the guardrails.
-
-```bash
-node scripts/govkit-doctor.mjs          # report
-node scripts/govkit-doctor.mjs --ci     # exit 1 if a declared guardrail is missing
-node scripts/govkit-doctor.mjs config   # show the current configuration
-```
-
-Every guardrail is **OK**, **SKIPPED** (declared off, with a reason — a decision), or **MISSING** (declared on, absent — a finding). Never silently absent.
-
-It exists because of a real failure: a project adopted govkit, govkit did not yet ship the hooks or the doc-sync runner, and the project ran for weeks **less protected than repos that had ignored the standard** and kept their own copies. Nothing errored, because adopting a standard feels like a completion. `/govkit-doctor` is the command that would have said so on day one.
-
-## The Local Release Gate
-
-When GitHub Actions can't run (minutes used up, an outage), the release gate runs your CI checks locally and posts the evidence to the PR: the substitute for CI, never a way around it. See [docs/modules/release-gate.md](docs/modules/release-gate.md).
+Each module's guide (first column) has its setup, how to fix what the doctor reports, and how to undo it. The skills `/govkit-init`, `/govkit-session`, `/govkit-docsync`, `/govkit-doctor` and `/govkit-help` come from the plugin and are not copied into your repo. The `.mjs` scripts need only Node and `git`.
 
 ## Language scope
 
-**Node/TypeScript-first**, but not Node-only:
-- The guardrail structure (`CLAUDE.md`, `PROJECT-HUB`, branch flow, `/govkit-session`) is language-agnostic.
-- The release gate's `checks` are **arbitrary shell commands** — put `cargo test`, `pytest`, `go build`, etc. in `release-gate.config.json`. The only Node tie is that the gate script runs via `tsx`, so a non-Node project just needs Node available to run it.
-- First-class non-Node scaffolding (e.g. a `make`/`just` target instead of npm scripts) is a future enhancement.
+govkit is Node-first, but not Node-only.
+- The branch flow, the docs and `/govkit-session` work in any language.
+- The release gate's `checks` are shell commands. Put `cargo test`, `pytest` or `go build` in `release-gate.config.json`. The gate itself needs Node to run.
+- Scaffolding without npm scripts (for example `make` or `just` targets) is planned.
 
-## FAQ and help
+## Docs and help
 
-Short answers, each linking to its guide: [docs/FAQ.md](docs/FAQ.md). Inside Claude Code, **`/govkit-help`** answers from the docs of the version you have installed.
+- **In Claude Code:** `/govkit-help` answers from the docs of the release you have installed.
+- **FAQ:** [docs/FAQ.md](docs/FAQ.md), short answers that link to the guides.
+- **Guides:** one per module, in [docs/modules/](docs/modules/).
+- **Your own session steps:** [docs/EXTENDING.md](docs/EXTENDING.md).
+- **Decisions and status:** [docs/PROJECT-HUB.md](docs/PROJECT-HUB.md). Open work: [GitHub issues](https://github.com/techsilon-oss/govkit/issues).
 
 ## Versioning
 
-govkit follows [semver](https://semver.org/). While it is below 1.0, a **breaking change** (a renamed skill, a moved file, a changed `govkit.json` key) is a **minor** bump, never a patch, and always comes with upgrade steps. Every release is a `v<version>` tag on `main`, and [CHANGELOG.md](CHANGELOG.md) lists what changed, including which files in your repo `/govkit-init --upgrade` will update.
-
-## Roadmap
-
-Release history: [CHANGELOG.md](CHANGELOG.md). Open work: [GitHub issues](https://github.com/techsilon-oss/govkit/issues).
-
-Planned: doc frontmatter convention and stamping; a lessons log; first-class non-Node scaffolding (`make`/`just` instead of npm scripts).
-
-### Note on 0.2.0
-
-0.1.0 deferred the hooks and doc-sync to a "full tier" that did not exist. The effect was that projects adopting govkit as their **only** source of guardrails ended up less protected than projects that ignored it — the opposite of the intent.
-
-That is why guardrails are now **on by default**, why skipping one requires a recorded reason, and why `/govkit-doctor` exists. **Upgrading from 0.1.0:** re-run `/govkit-init` in an existing project — it is non-destructive and installs only what is absent — then `node scripts/govkit-doctor.mjs` to confirm.
+govkit follows [semver](https://semver.org/). Below 1.0, a breaking change (a renamed skill, a moved file, a changed `govkit.json` key) is a **minor** bump, never a patch, and comes with upgrade steps. Every release is a `v<version>` tag on `main` with a GitHub Release. [CHANGELOG.md](CHANGELOG.md) lists what changed, and which files in your repo `--upgrade` will update.
 
 ## Releasing govkit itself
 
-1. Bump `version` in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, and add the `CHANGELOG.md` entry. If an owned template changed, the entry names the file (the doc-sync gate enforces this).
-2. `node tools/build-template-history.mjs`, which adds this release's template hashes, so `--upgrade` can recognise files it wrote.
-3. `node skills/govkit-init/upgrade.mjs record`, which records the version in govkit's own `govkit.json` (govkit runs its own guardrails).
-4. `npm test` and `npm run release:check -- --pr`. Both enforce steps 1–3.
-5. Commit all of it as the PR's last commit. After the merge, tag `v<version>` on the merge commit and publish a GitHub Release with the changelog entry.
+1. Bump `version` in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, and add the `CHANGELOG.md` entry. If an owned template changed, the entry names the file. The doc-sync gate enforces this.
+2. Run `node tools/build-template-history.mjs`. It adds this release's template hashes, so `--upgrade` can recognise files it wrote.
+3. Run `node skills/govkit-init/upgrade.mjs record`. It records the version in govkit's own `govkit.json`.
+4. Run `npm test` and `npm run release:check -- --pr`. Both check steps 1 to 3.
+5. Commit all of it as the pull request's last commit.
+6. After the merge, tag `v<version>` on the merge commit.
+7. Publish a GitHub Release with the changelog entry.
 
 ## License
 
-Apache License 2.0 from 0.13.1. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Earlier releases stay under the license they were published with: MIT from 0.6.1 to 0.13.0, CC0-1.0 up to and including 0.6.0.
+Apache License 2.0 from 0.13.1. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Earlier releases keep the license they were published with: MIT from 0.6.1 to 0.13.0, CC0-1.0 up to and including 0.6.0.
 
-Contributions are signed off under the [DCO](https://developercertificate.org/) (`git commit -s`); a required check enforces it.
+Contributions are signed off under the [DCO](https://developercertificate.org/) (`git commit -s`). A required check enforces it.
 
 ---
 
