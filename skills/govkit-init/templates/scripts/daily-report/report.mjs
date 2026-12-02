@@ -31,6 +31,7 @@
 import { existsSync, readFileSync, appendFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { makeGithubApi, paginate as paginateWith, reportSource, settings } from "../govkit-adapters.mjs";
 
 export const DEFAULT_SECTIONS = [
   "header", "owner-actions", "decisions", "deliverables", "completed", "fix-shipped",
@@ -60,40 +61,11 @@ export const truncate = (s, n) => {
 
 // ------------------------------------------------------------------ the API, with the hard rules
 
-const RATE_LIMITED = (status, headers) =>
-  (status === 403 || status === 429) && (headers.get?.("x-ratelimit-remaining") === "0" || headers.get?.("retry-after") != null);
+// The API calls live in the adapters (../govkit-adapters.mjs, #64): the report asks for operations,
+// the tracker's adapter answers them. These two stay exported for the tests and custom sections.
 
-/**
- * The GitHub API: `api(path, {method, body})` → `{ ok, status, data, next, rateLimited }`.
- * A failure is retried once; a rate-limited answer never is.
- */
-export function makeApi({ token, base = "https://api.github.com", fetchImpl = fetch } = {}) {
-  return async function api(path, { method = "GET", body } = {}) {
-    const url = path.startsWith("http") ? path : `${base}/${path.replace(/^\//, "")}`;
-    let last;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const res = await fetchImpl(url, {
-          method,
-          headers: {
-            accept: "application/vnd.github+json",
-            ...(token ? { authorization: `Bearer ${token}` } : {}),
-            "x-github-api-version": "2022-11-28",
-            ...(body ? { "content-type": "application/json" } : {}),
-          },
-          body: body ? JSON.stringify(body) : undefined,
-        });
-        const data = await res.json().catch(() => null);
-        const next = /<([^>]+)>;\s*rel="next"/.exec(res.headers.get?.("link") ?? "")?.[1] ?? null;
-        last = { ok: res.ok, status: res.status, data, next, rateLimited: RATE_LIMITED(res.status, res.headers) };
-        if (res.ok || last.rateLimited || res.status < 500) return last;
-      } catch (e) {
-        last = { ok: false, status: 0, data: null, next: null, rateLimited: false, error: String(e) };
-      }
-    }
-    return last;
-  };
-}
+/** The GitHub API: `api(path, {method, body})` → `{ ok, status, data, next, rateLimited }`. */
+export const makeApi = makeGithubApi;
 
 /** Collects what couldn't be read, so the report can say so instead of showing silent zeros. */
 export class Notes {
@@ -107,25 +79,8 @@ export class Notes {
   }
 }
 
-/** Every page of a list endpoint. Accepts a page only if it's an array; stops at `until(item)`. */
-export async function paginate(api, path, notes, what, { until, pick } = {}) {
-  const out = [];
-  let next = path;
-  while (next) {
-    const res = await api(next);
-    const page = pick ? pick(res.data) : res.data;
-    if (!res.ok || !Array.isArray(page)) {
-      notes.fail(what, res);
-      return out;
-    }
-    for (const item of page) {
-      if (until?.(item)) return out;
-      out.push(item);
-    }
-    next = res.next;
-  }
-  return out;
-}
+/** Every page of a list endpoint; a failed page is noted in `notes`. */
+export const paginate = (api, path, notes, what, opts) => paginateWith(api, path, (w, res) => notes.fail(w, res), what, opts);
 
 /** A count only if it's a non-negative integer; otherwise 0, and the report says it's incomplete. */
 export const count = (v, notes, what) => {
@@ -168,9 +123,19 @@ export function fallbackPeriod(schedule) {
   return dow && dow !== "*" && dow !== "?" ? { hours: 7 * 24, label: "the last 7 days" } : { hours: 24, label: "the last 24 hours" };
 }
 
-/** Everything the report shows, read through `api`. Pure apart from `api`. */
-export async function gather(api, cfg, now = new Date()) {
+/**
+ * The configured tracker's adapter for the report. `api` is the GitHub API for the github tracker
+ * (the default); `onFail` collects what couldn't be read.
+ */
+export const sourceFor = (cfg, api, onFail) => reportSource(cfg.settings ?? settings({}), { api, repo: cfg.repo, onFail });
+
+/**
+ * Everything the report shows, read through the tracker's adapter. Pure apart from the adapter.
+ * `api` builds the default (GitHub) adapter; `makeSource(onFail)` replaces it.
+ */
+export async function gather(api, cfg, now = new Date(), { makeSource } = {}) {
   const notes = new Notes();
+  const src = (makeSource ?? ((onFail) => sourceFor(cfg, api, onFail)))((w, res) => notes.fail(w, res));
   const repo = cfg.repo;
   const issuesCfg = cfg.issues ?? {};
   const rep = cfg.report ?? {};
@@ -181,36 +146,30 @@ export async function gather(api, cfg, now = new Date()) {
   // The window: since the last successful real run of this report, else one schedule period (see
   // fallbackPeriod). A test run (the workflow names it "… (test)") delivered nothing, so it doesn't
   // move the window.
-  const runs = await api(`repos/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?status=success&per_page=30`);
-  const lastRun = runs.ok && Array.isArray(runs.data?.workflow_runs)
-    ? runs.data.workflow_runs.find((r) => !/\(test\)\s*$/.test(r.display_title ?? "")) ?? null
-    : null;
+  const lastRun = await src.lastReportRun(WORKFLOW_FILE);
   const period = fallbackPeriod(rep.schedule);
-  const since = lastRun ? new Date(lastRun.run_started_at ?? lastRun.created_at) : new Date(now - period.hours * 3600 * 1000);
+  const since = lastRun ? new Date(lastRun.started) : new Date(now - period.hours * 3600 * 1000);
   const window = { since, until: now, fallback: lastRun ? null : period.label };
   const inWindow = (t) => t && new Date(t) >= since && new Date(t) <= now;
 
-  const isIssue = (i) => i && !i.pull_request;
-  const open = (await paginate(api, `repos/${repo}/issues?state=open&per_page=100`, notes, "open issues")).filter(isIssue);
-  const touched = (await paginate(api, `repos/${repo}/issues?state=all&per_page=100&since=${since.toISOString()}`, notes, "issues in the window")).filter(isIssue);
+  const open = await src.openItems();
+  const touched = await src.itemsUpdatedSince(since);
   const closed = touched.filter((i) => i.state === "closed" && inWindow(i.closed_at) && !special.has(i.number));
   const opened = touched.filter((i) => inWindow(i.created_at) && !special.has(i.number));
 
   const branches = [...new Set([rep.branches?.work, rep.branches?.release].filter(Boolean))];
   const prs = [];
   for (const b of branches.length ? branches : ["main"]) {
-    const list = await paginate(api, `repos/${repo}/pulls?state=closed&base=${encodeURIComponent(b)}&sort=updated&direction=desc&per_page=100`, notes, `pull requests into ${b}`, {
-      until: (p) => new Date(p.updated_at) < since,
-    });
+    const list = await src.mergedInto(b, since);
     prs.push(...list.filter((p) => inWindow(p.merged_at)));
   }
   const closedNums = new Set(closed.map((i) => i.number));
   const prsAlone = prs.filter((p) => ![...`${p.title ?? ""} ${p.body ?? ""}`.matchAll(CLOSING)].some((m) => closedNums.has(Number(m[1]))));
 
   const work = rep.branches?.work ?? branches[0] ?? "main";
-  const commits = await paginate(api, `repos/${repo}/commits?sha=${encodeURIComponent(work)}&since=${since.toISOString()}&per_page=100`, notes, `commits on ${work}`);
+  const commits = await src.commits(work, since);
 
-  const milestones = (await paginate(api, `repos/${repo}/milestones?state=open&per_page=100`, notes, "milestones")).map((m) => ({
+  const milestones = (await src.milestones()).map((m) => ({
     title: m.title,
     url: m.html_url,
     open: count(m.open_issues, notes, `milestone ${m.title}`),
@@ -220,18 +179,18 @@ export async function gather(api, cfg, now = new Date()) {
   // The decision register: read fresh every run, the only source of owner actions and decisions.
   let register = { ok: false };
   if (Number.isInteger(issuesCfg.register)) {
-    const r = await api(`repos/${repo}/issues/${issuesCfg.register}`);
-    const owner = r.ok ? tableAfterHeading(r.data?.body, "Things only an owner can do") : null;
-    const decisions = r.ok ? tableAfterHeading(r.data?.body, "Open decisions") : null;
-    register = owner && decisions ? { ok: true, number: issuesCfg.register, url: r.data.html_url, owner, decisions } : { ok: false, number: issuesCfg.register };
-    if (!register.ok) notes.fail("the decision register", r);
+    const r = await src.item(issuesCfg.register);
+    const owner = r.failed ? null : tableAfterHeading(r.body, "Things only an owner can do");
+    const decisions = r.failed ? null : tableAfterHeading(r.body, "Open decisions");
+    register = owner && decisions ? { ok: true, number: issuesCfg.register, url: r.url, owner, decisions } : { ok: false, number: issuesCfg.register };
+    if (!register.ok) notes.fail("the decision register", r.failed ?? { status: 200 });
   }
 
   // Key deliverables: the "Completed:" line of up to 5 closed issues, most important first.
   const rank = (i) => (has(i, categories[0]) ? 0 : has(i, "enhancement") ? 1 : has(i, alias("bug")) ? 2 : 3);
   const deliverables = [];
   for (const i of [...closed].sort((a, b) => rank(a) - rank(b)).slice(0, 5)) {
-    const comments = await paginate(api, `repos/${repo}/issues/${i.number}/comments?per_page=100`, notes, `comments on #${i.number}`);
+    const comments = await src.comments(i.number);
     const text = comments
       .map((c) => /^\s*Completed:\s*([\s\S]*?)(?:\n\s*\n|$)/im.exec(c.body ?? "")?.[1]?.trim())
       .filter(Boolean)
@@ -241,7 +200,7 @@ export async function gather(api, cfg, now = new Date()) {
 
   let reported = null;
   if (rep.reportedLabel) {
-    const all = (await paginate(api, `repos/${repo}/issues?state=all&labels=${encodeURIComponent(rep.reportedLabel)}&per_page=100`, notes, `issues labelled ${rep.reportedLabel}`)).filter(isIssue);
+    const all = await src.labelled(rep.reportedLabel);
     const d30 = new Date(now - 30 * 24 * 3600 * 1000);
     reported = {
       open: all.filter((i) => i.state === "open" && !has(i, "fix-shipped")).length,
@@ -472,14 +431,14 @@ export const emailText = (r) =>
 // ------------------------------------------------------------------ delivery
 
 /** Deliver the report. Returns a short description; throws when the delivery fails. */
-export async function deliver(r, d, cfg, { api, fetchImpl = fetch, env = process.env, testMode = false }) {
+export async function deliver(r, d, cfg, { api, fetchImpl = fetch, env = process.env, testMode = false, source }) {
   const rep = cfg.report ?? {};
   const delivery = rep.delivery ?? "github-issue";
   if (delivery === "github-issue") {
     if (testMode) return "test mode: written to the job summary only, no comment posted";
     if (!Number.isInteger(rep.issue)) throw new Error("tracker.report.issue is not set: no issue to post the report on");
     const body = r.markdown.length > COMMENT_LIMIT ? `${r.markdown.slice(0, COMMENT_LIMIT)}\n\n_(Cut to fit GitHub's comment limit; the job summary has the rest.)_` : r.markdown;
-    const res = await api(`repos/${d.repo}/issues/${rep.issue}/comments`, { method: "POST", body: { body } });
+    const res = await (source ?? sourceFor({ ...cfg, repo: d.repo }, api)).postComment(rep.issue, body);
     if (!res.ok) throw new Error(`posting the report on #${rep.issue} failed: ${res.rateLimited ? "rate-limited" : `HTTP ${res.status}`}`);
     return `posted on #${rep.issue}`;
   }
@@ -522,7 +481,8 @@ const SELF = fileURLToPath(import.meta.url);
 if (process.argv[1] && resolve(process.argv[1]) === SELF) {
   try {
     const g = JSON.parse(readFileSync("govkit.json", "utf-8")).guardrails?.tracker ?? {};
-    const cfg = { repo: process.env.GITHUB_REPOSITORY, issues: g.issues ?? {}, report: g.report ?? {} };
+    const manifest = JSON.parse(readFileSync("govkit.json", "utf-8"));
+    const cfg = { repo: process.env.GITHUB_REPOSITORY, issues: g.issues ?? {}, report: g.report ?? {}, settings: settings(manifest) };
     if (!cfg.repo) throw new Error("GITHUB_REPOSITORY is not set");
     const summaryFile = process.env.GITHUB_STEP_SUMMARY;
     const out = await run({

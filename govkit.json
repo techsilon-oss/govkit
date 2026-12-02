@@ -8,6 +8,7 @@
   },
   "paths": {
     "scripts/docs-sync-check.mjs": "skills/govkit-init/templates/scripts/docs-sync-check.mjs",
+    "scripts/govkit-adapters.mjs": "skills/govkit-init/templates/scripts/govkit-adapters.mjs",
     "scripts/govkit-docsync.mjs": "skills/govkit-init/templates/scripts/govkit-docsync.mjs",
     "scripts/govkit-doctor.mjs": "skills/govkit-init/templates/scripts/govkit-doctor.mjs",
     ".githooks/pre-push": "skills/govkit-init/templates/githooks/pre-push",

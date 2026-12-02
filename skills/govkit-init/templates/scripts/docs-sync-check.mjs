@@ -21,7 +21,8 @@
  * claims and lets a human or an agent see the mismatch — a heuristic that tried to parse the
  * assertions would be wrong in both directions and trusted in neither.
  *
- * Dependency-free: Node built-ins + git. `gh` is optional and degrades to "unknown".
+ * Dependency-free: Node built-ins + git, and govkit-adapters.mjs next to it for the host and
+ * tracker facts. `gh` is optional and degrades to "unknown".
  *
  * Usage:
  *   node scripts/docs-sync-check.mjs          # report, exit 0 unless a doc is missing
@@ -30,6 +31,7 @@
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { isUnsupported, localHost, localTracker, settings } from "./govkit-adapters.mjs";
 
 /**
  * Config comes from govkit.json when present, so a project tunes this without forking the script.
@@ -135,16 +137,19 @@ function lsRemoteHeads() {
   }
 }
 
-const gh = (args) => {
+// The host and tracker answer through their adapters (govkit-adapters.mjs, #64). Without `gh`, or
+// for an adapter not built yet, an answer is "unknown": not a failure.
+const SETTINGS = (() => {
   try {
-    return execFileSync("gh", args, {
-      encoding: "utf-8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
+    return settings(JSON.parse(readFileSync("govkit.json", "utf-8")));
   } catch {
-    return null; // gh missing or unauthenticated — not a failure, just unknown
+    return settings({});
   }
-};
+})();
+const HOST = localHost(SETTINGS);
+const TRACKER = localTracker(SETTINGS);
+const unknown = (v, adapter) =>
+  isUnsupported(v) ? `unknown (the ${v.adapter} ${v.op} adapter is not built yet)` : `unknown (${adapter.name === "github" ? "gh" : adapter.name} unavailable)`;
 
 /** Most recent commit date (YYYY-MM-DD) touching any watched path. */
 function lastCodeChangeDate() {
@@ -220,45 +225,20 @@ function groundTruth() {
     facts.push(["remote branches", [...remoteHeads.keys()].join(", ")]);
   }
 
-  const defaultBranch = gh([
-    "repo",
-    "view",
-    "--json",
-    "defaultBranchRef",
-    "--jq",
-    ".defaultBranchRef.name",
-  ]);
-  facts.push(["GitHub default branch", defaultBranch ?? "unknown (gh unavailable)"]);
+  const defaultBranch = HOST.defaultBranch();
+  facts.push([HOST.label("defaultBranch"), typeof defaultBranch === "string" ? defaultBranch : unknown(defaultBranch, HOST)]);
 
-  const openIssues = gh([
-    "issue",
-    "list",
-    "--state",
-    "open",
-    "--limit",
-    "100",
-    "--json",
-    "number",
-    "--jq",
-    "length",
-  ]);
-  facts.push(["open issues", openIssues ?? "unknown (gh unavailable)"]);
+  const openCount = TRACKER.openCount();
+  facts.push([TRACKER.label("openCount"), Number.isInteger(openCount) ? String(openCount) : unknown(openCount, TRACKER)]);
 
-  const lastRun = gh([
-    "run",
-    "list",
-    "--limit",
-    "1",
-    "--json",
-    "conclusion,headBranch",
-    "--jq",
-    '.[0] | "\\(.conclusion) on \\(.headBranch)"',
-  ]);
-  // gh renders an empty run list as the string "null on null" via jq interpolation, not as an
-  // empty result — so test for the substring, not equality, or a repo with no CI reads as a run.
+  const lastRun = HOST.lastCiRun();
   facts.push([
-    "last CI run",
-    lastRun && !lastRun.includes("null") ? lastRun : "none ever",
+    HOST.label("lastCiRun"),
+    lastRun === "none"
+      ? "none ever"
+      : lastRun && !isUnsupported(lastRun)
+        ? `${lastRun.conclusion} on ${lastRun.branch}`
+        : unknown(lastRun, HOST),
   ]);
 
   return facts;
@@ -340,23 +320,10 @@ if (oldestStale) {
   for (const l of lines.slice(0, 15)) console.log(`   ${l}`);
   if (lines.length > 15) console.log(`   \u2026and ${lines.length - 15} more code commits`);
 
-  const merged = gh([
-    "pr",
-    "list",
-    "--state",
-    "merged",
-    "--search",
-    `merged:>${oldestStale}`,
-    "--limit",
-    "30",
-    "--json",
-    "number,title,baseRefName",
-    "--jq",
-    '.[] | "#\\(.number) \\(.title) (into \\(.baseRefName))"',
-  ]);
-  if (merged) {
+  const merged = HOST.mergedSince(oldestStale);
+  if (Array.isArray(merged) && merged.length) {
     console.log("   Merged PRs:");
-    for (const l of merged.split("\n")) console.log(`     ${l}`);
+    for (const p of merged) console.log(`     #${p.number} ${p.title} (into ${p.base})`);
   }
 }
 console.log(

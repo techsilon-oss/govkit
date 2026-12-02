@@ -67,7 +67,15 @@ function reportOn(m) {
 }
 
 export const OWNED = [
-  { path: "scripts/docs-sync-check.mjs", template: "scripts/docs-sync-check.mjs", guardrail: "docs-sync-check" },
+  // The host and tracker adapters (0.14.0, #64). Always installed, like the doctor: the scripts
+  // that import it (`requires`) can't run without it, so it is never skipped with a guardrail.
+  { path: "scripts/govkit-adapters.mjs", template: "scripts/govkit-adapters.mjs", guardrail: null },
+  {
+    path: "scripts/docs-sync-check.mjs",
+    template: "scripts/docs-sync-check.mjs",
+    guardrail: "docs-sync-check",
+    requires: ["scripts/govkit-adapters.mjs"],
+  },
   // Renamed in 0.8.0 (#12). `renamedFrom` lets an upgrade recognise the old file by its release
   // hashes, write the new one and delete the old, and lets the history builder index old releases.
   {
@@ -88,7 +96,13 @@ export const OWNED = [
   { path: ".githooks/pre-push", template: "githooks/pre-push", guardrail: "pre-push-hook", exec: true },
   { path: ".githooks/install-hooks.sh", template: "githooks/install-hooks.sh", guardrail: "pre-push-hook", exec: true },
   // The tracker's report: only when the report is on (the tracker alone writes no files).
-  { path: "scripts/daily-report/report.mjs", template: "scripts/daily-report/report.mjs", guardrail: "tracker", when: reportOn },
+  {
+    path: "scripts/daily-report/report.mjs",
+    template: "scripts/daily-report/report.mjs",
+    guardrail: "tracker",
+    when: reportOn,
+    requires: ["scripts/govkit-adapters.mjs"],
+  },
   { path: ".github/workflows/govkit-daily-report.yml", template: ".github/workflows/govkit-daily-report.yml", guardrail: "tracker", when: reportOn },
 ];
 
@@ -680,6 +694,7 @@ export function apply(paths, root = process.cwd()) {
     }
   }
   assertClean(root);
+  assertRequires(paths, report, manifest, root);
   let reformatted = false;
   for (const path of paths) {
     if (path === BOOTSTRAP) {
@@ -740,6 +755,32 @@ export function apply(paths, root = process.cwd()) {
   }
   const after = record(root);
   return { ...after, manifestReformatted: reformatted || after.manifestReformatted };
+}
+
+/**
+ * A file that imports another owned file (`requires`) is written only when that file will be
+ * current too, and only when both sit where the import looks for them. Otherwise a yes to one and a
+ * no to the other would leave a script that fails on its first line.
+ */
+export function assertRequires(paths, report, manifest, root) {
+  for (const p of paths) {
+    const entry = OWNED.find((e) => e.path === p);
+    for (const req of entry?.requires ?? []) {
+      const f = report.files.find((x) => x.path === req);
+      if (!paths.includes(req) && f?.status !== "current") {
+        throw new Error(`${p} needs ${req} from the same release (it imports it). Upgrade both together: apply ${req} ${p}`);
+      }
+      const reqEntry = OWNED.find((e) => e.path === req);
+      const want = relative(dirname(entry.template), reqEntry.template);
+      const have = relative(dirname(located(manifest, p, root)), located(manifest, req, root));
+      if (want.replace(/\\/g, "/") !== have.replace(/\\/g, "/")) {
+        throw new Error(
+          `${p} imports ${want.replace(/\\/g, "/")}, but govkit.json paths puts ${req} at ${located(manifest, req, root)}. ` +
+            `Map both so ${req} sits at that place relative to ${p}, then re-run.`,
+        );
+      }
+    }
+  }
 }
 
 /** The whole CLAUDE.md with only the govkit block replaced, so a diff of it applies with git apply. */

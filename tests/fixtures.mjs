@@ -73,6 +73,12 @@ export function makeRepoWith(tmp) {
         } catch {
           [path, template] = [e.renamedFrom.path, e.renamedFrom.template];
         }
+      } else if (ref) {
+        try {
+          read(template);
+        } catch {
+          continue; // a file added after that release (scripts/govkit-adapters.mjs, 0.14.0): init didn't write it
+        }
       }
       put(path, read(template).replace(/^PROTECTED_BRANCHES=.*$/m, 'PROTECTED_BRANCHES="refs/heads/main"'));
     }

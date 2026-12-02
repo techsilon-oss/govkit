@@ -55,6 +55,7 @@ For each template in this skill's `templates/` directory, substitute the `{{TOKE
 | `templates/githooks/pre-push` | `./.githooks/pre-push` | Create if absent. **Commit mode `100755`** (`git update-index --chmod=+x`). Substitute the release branch. |
 | `templates/githooks/install-hooks.sh` | `./.githooks/install-hooks.sh` | Create if absent; mode `100755`. |
 | `templates/scripts/govkit-docsync.mjs` | `./scripts/govkit-docsync.mjs` | Create if absent; else skip. Verbatim. |
+| `templates/scripts/govkit-adapters.mjs` | `./scripts/govkit-adapters.mjs` | **Always**, whatever is skipped: `docs-sync-check.mjs` and the status report import it. Create if absent; else skip. Verbatim. Keep it in the same folder as `docs-sync-check.mjs`. |
 | `templates/scripts/docs-sync-check.mjs` | `./scripts/docs-sync-check.mjs` | Create if absent; else skip. Verbatim. |
 | `templates/scripts/govkit-doctor.mjs` | `./scripts/govkit-doctor.mjs` | Create if absent; else skip. Verbatim. |
 | `templates/scripts/release-version.mjs` | `./scripts/release-version.mjs` | Create if absent; else skip. Verbatim. |
@@ -65,6 +66,7 @@ For each template in this skill's `templates/` directory, substitute the `{{TOKE
 | `templates/govkit.json` | `./govkit.json` | Create if absent. Record `govkitVersion`, the branch names from Step 2, `project` (name and deploy target from Step 2), and each guardrail's enabled/skipped state. Substitute `{{GOVKIT_VERSION}}` with `version` from this plugin's `.claude-plugin/plugin.json` (two levels above this skill's base directory), never a remembered value: a literal in the template recorded 0.4.0 for every 0.5.x init. |
 
 Notes:
+- **Host and tracker (DEC-008).** `govkit.json` `host` (where the code and CI live) and `tracker` (where the work is recorded) choose the adapters in `scripts/govkit-adapters.mjs`. Both default to `github`, the only adapters built so far, so leave them out. Azure DevOps is planned (#69): don't offer it yet.
 - Create parent directories (`docs/`, `scripts/`, `.githooks/`, `.github/workflows/`) as needed.
 - The release gate runs via `tsx`; remind the user to `npm i -D tsx` (a per-project devDependency, not installed by this skill). The `.mjs` runners are **dependency-free** — Node built-ins and `git` only.
 - **`.gitattributes` is not optional when the hook is installed.** A `pre-push` checked out with CRLF makes the kernel look for an interpreter named `sh\r`; exec fails and git treats a hook it could not run as no hook at all. The protection vanishes silently.
