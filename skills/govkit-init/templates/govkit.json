@@ -112,6 +112,16 @@
       "$comment": "sessionHook: the plugin's Claude Code hook reminds a session to update the trackers before it ends, when the working branch gained code and no tracker changed; false turns it off for this repo. watchedPaths deliberately excludes docs/ — updating one doc must not mark every other doc stale, or the check cries wolf and gets ignored."
     },
 
+    "agents": {
+      "enabled": null,
+      "description": "AI-agent governance: the agents' instruction file and declared limits, which commits an agent helped write, and where personal tokens are used. Opt-in.",
+      "expects": ["scripts/govkit-ai.mjs"],
+      "instructionFile": "CLAUDE.md",
+      "deny": [],
+      "markers": { "trailers": ["noreply@anthropic.com"] },
+      "tokens": { "secretNames": ["PAT", "PERSONAL", "GH_TOKEN", "GITHUB_PAT"], "accepted": [] },
+      "$comment": "enabled: null means not decided yet: the doctor shows a notice, never a failure. /govkit-init agents asks. instructionFile: the file every agent reads (CLAUDE.md, or AGENTS.md imported by CLAUDE.md with the line @AGENTS.md). deny: permission rules that must be in the committed .claude/settings.json permissions.deny, for example \"Bash(git push --force*)\"; a missing one fails --ci. markers.trailers: Co-authored-by values that mark a commit as AI-assisted. tokens: secret names that suggest a personal token (matched as parts of the name), and findings the team accepts: { \"at\": \"path\" or \"path:line\", \"reason\": \"…\" }. Token findings never fail --ci."
+    },
     "tracker": {
       "enabled": null,
       "description": "Work tracked in GitHub Issues: labels, themed milestones, a pinned decision register, a closing format. Opt-in.",

@@ -143,6 +143,20 @@
       "readMore": "docs/modules/tracker.md"
     },
     {
+      "id": "agents",
+      "title": "AI-agent governance",
+      "default": "opt-in",
+      "skippable": true,
+      "files": [
+        "scripts/govkit-ai.mjs"
+      ],
+      "youGet": "Rules for AI agents that are checked, not only written: the doctor checks the instruction file every agent reads and that each limit you declare (for example no force-push) is in the committed .claude/settings.json. A list of which commits an agent helped write, from the trailer Claude Code already adds. A list of where personal access tokens are used or written in the repo, with the safer option for each.",
+      "changesOutsideRepo": "Nothing. The doctor reads only the repo. It never reads .claude/settings.local.json, and never prints a token's value.",
+      "costs": "Nothing. Token findings are advice and never fail --ci; a declared deny rule that is missing does.",
+      "undo": "Set guardrails.agents.enabled to false with a skippedReason in govkit.json, and delete scripts/govkit-ai.mjs.",
+      "readMore": "docs/modules/agents.md"
+    },
+    {
       "id": "docs-kit",
       "title": "docs-kit in the doctor and the session",
       "default": "detected",

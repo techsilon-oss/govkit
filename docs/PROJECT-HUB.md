@@ -12,7 +12,7 @@ last checked 2026-12-02
 - **Last session:** shipped 0.15.0 to 0.18.0 (#82 update notices was the last), all tagged with Releases. All open decisions made (D-003 to D-010). 0.19.0 (#84, `/govkit-init --adopt`) is on `feat/adopt`.
 - **Standing setup:** govkit runs its own weekly status report on the pinned issue #41 (Mondays ~07:00 UTC, `skipQuietDays`) and tracks its work with the tracker (register #38; categories now/next/later/triage). The e2e repo `jisujit/govkit-e2e` is kept, its schedule disabled (enable, run, disable for each manual test).
 - **Now:** nothing labelled `now` since #51 closed; the next pick is the owner's.
-- **Next, in order:** 0.19.0 (#84 adopt), then #66 (AI-agent governance), then #67 (audit evidence pack) with #79 (more control frameworks: the owner rates this very important).
+- **Next, in order:** 0.19.0 (#84 adopt, PR #85), 0.20.0 (#66 part A: agents module, on `feat/agents`, stacked on #85), then #66 part B (sensitive-path PR check, Git AI notes), then #67 (evidence pack) with #79 (frameworks: licensing questions recorded on #79).
 - **Also next, order not set yet:** #65 (kit family), #78 (period evidence packs), #80 (idea: a company-wide policy every repo gets, builds on #61), release-gate-kit#5 (gate result as JSON, for #67).
 - **Later:** #69 (Azure DevOps; needs the owner action in #38), #70 (delivery metrics), #71 (security kit). #15 and #25 are ideas.
 
@@ -90,3 +90,4 @@ last checked 2026-12-02
 - Owner asked how other teams learn about a new version: nothing told them. Opened #82; 0.18.0 on `feat/update-notice`: a once-per-version notice from the session hook (no network), a once-a-day release check in `/govkit-session status`, the doctor line, and README "Staying up to date".
 - Shipped 0.18.0 (#83, tagged and released). The owner's machine had auto-update on for govkit's marketplace: Claude Code installed 0.18.0 at the next start; a running session keeps its version until restarted.
 - A repo with its own guardrails and no `govkit.json` had no path in (`--upgrade` refused, a plain init would duplicate checks). Opened #84; 0.19.0 on `feat/adopt`: `adopt.mjs plan|write`, finds equivalents by purpose, writes only `govkit.json`.
+- 0.20.0 on `feat/agents` (#66 part A): `guardrails.agents` (opt-in), deny rules checked against the committed `.claude/settings.json`, `scripts/govkit-ai.mjs` (AI commits from the trailer), advisory token listing, the `@AGENTS.md` import check. govkit runs the module on itself.

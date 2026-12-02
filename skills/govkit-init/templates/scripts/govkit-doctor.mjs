@@ -110,7 +110,7 @@ function doctorRelease() {
 const DOCTOR_RELEASE = doctorRelease();
 const GUIDE_REF = `v${DOCTOR_RELEASE && atLeast(DOCTOR_RELEASE, FIRST_GUIDES) >= 0 ? DOCTOR_RELEASE : FIRST_GUIDES}`;
 const guide = (path) => `https://github.com/techsilon-oss/govkit/blob/${GUIDE_REF}/${path}`;
-const MODULE_GUIDES = ["trackers", "release-gate", "ci", "pre-push-hook", "doc-sync", "docs-sync-check", "versioning", "supabase-account", "tracker", "docs-kit"];
+const MODULE_GUIDES = ["trackers", "release-gate", "ci", "pre-push-hook", "doc-sync", "docs-sync-check", "versioning", "supabase-account", "tracker", "agents", "docs-kit"];
 const fixLink = (name) => (MODULE_GUIDES.includes(name) ? `        fix: ${guide(`docs/modules/${name}.md#fix-a-finding`)}` : null);
 
 // ------------------------------------------------------------------ config view
@@ -169,7 +169,7 @@ function importsAdapters(f) {
 }
 // Opt-in modules not decided yet: a notice, never a failure, so --ci stays green in every repo that
 // upgraded before choosing (enabled: null, or no entry at all).
-const OPT_IN = ["tracker"];
+const OPT_IN = ["tracker", "agents"];
 const undecided = OPT_IN.filter((n) => !manifest.guardrails?.[n] || manifest.guardrails[n].enabled === null);
 
 for (const [name, g] of guardrails) {
@@ -209,6 +209,18 @@ for (const [name, g] of guardrails) {
     const delivery = g.report.delivery ?? "github-issue";
     if (!["github-issue", "resend"].includes(delivery)) absentFiles.push(`a known delivery (tracker.report.delivery is "${delivery}")`);
     if (delivery === "github-issue" && !Number.isInteger(g.report.issue)) absentFiles.push("the status issue's number (guardrails.tracker.report.issue)");
+  }
+
+  // The agents module, once on (0.20.0, #66): its instruction file, and every declared `deny` rule
+  // in the committed .claude/settings.json. Never settings.local.json: that one is personal.
+  if (name === "agents") {
+    const file = typeof g.instructionFile === "string" && g.instructionFile ? g.instructionFile : "CLAUDE.md";
+    if (!existsSync(file)) absentFiles.push(`${file} (guardrails.agents.instructionFile)`);
+    const deny = Array.isArray(g.deny) ? g.deny : [];
+    if (deny.length) {
+      const have = read(".claude/settings.json")?.permissions?.deny ?? [];
+      for (const rule of deny) if (!have.includes(rule)) absentFiles.push(`.claude/settings.json permissions.deny entry ${JSON.stringify(rule)}`);
+    }
   }
 
   // A script from 0.14.0 on imports the adapters next to it (#64); without them it fails at once.
@@ -321,6 +333,77 @@ function standardsReport(m) {
 }
 const standardsLines = standardsReport(manifest);
 if (standardsLines.length) console.log(`${standardsLines.join("\n")}\n`);
+
+// ------------------------------------------------------------------ agents (0.20.0, #66)
+
+/**
+ * Two advisory checks; neither ever fails --ci.
+ * 1. One instruction file: Claude Code reads AGENTS.md only when CLAUDE.md imports it (@AGENTS.md)
+ *    or there is no CLAUDE.md. Both files and no import gives Claude half its rules, silently. Runs
+ *    in every repo, because that failure is silent.
+ * 2. Tokens, when the agents module is on: where a personal token is used or written. The doctor
+ *    sees only the repo: never a secret's value or expiry. A literal token is named by file and line
+ *    only; its value is never printed.
+ */
+if (existsSync("AGENTS.md") && existsSync("CLAUDE.md") && !/^\s*@AGENTS\.md\s*$/m.test(readFileSync("CLAUDE.md", "utf-8"))) {
+  console.log("  ⚠️  AGENTS.md and CLAUDE.md both exist, and CLAUDE.md doesn't import AGENTS.md: Claude Code reads only CLAUDE.md.");
+  console.log("        fix: add a line with only `@AGENTS.md` to CLAUDE.md");
+  console.log(`        ${guide("docs/modules/agents.md#one-instruction-file")}\n`);
+}
+
+const agents = manifest.guardrails?.agents;
+if (agents?.enabled === true) {
+  const names = (agents.tokens?.secretNames ?? ["PAT", "PERSONAL", "GH_TOKEN", "GITHUB_PAT"]).map((n) => String(n).toUpperCase());
+  // Whole parts of the name: "PAT" matches GH_PAT and PAT_RELEASE, never DEPLOY_PATH. A name with
+  // an underscore (GH_TOKEN) matches as a run of parts.
+  const personal = (name) => {
+    const up = String(name).toUpperCase();
+    if (up === "GITHUB_TOKEN") return false;
+    const parts = up.split("_");
+    return names.some((n) => (n.includes("_") ? `_${up}_`.includes(`_${n}_`) : parts.includes(n)));
+  };
+  const LITERAL = /\b(ghp_[A-Za-z0-9]{30,}|gho_[A-Za-z0-9]{30,}|ghs_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|glpat-[A-Za-z0-9_-]{20,}|xox[abp]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b/;
+  const accepted = (agents.tokens?.accepted ?? []).filter((a) => a && typeof a.at === "string");
+  const acceptedFor = (file, line) => accepted.find((a) => a.at === file || a.at === `${file}:${line}`);
+  const findings = [];
+  const add = (file, line, what, fix) => findings.push({ file, line, what, fix, ok: acceptedFor(file, line) });
+
+  for (const f of filesUnder(".github/workflows").filter((p) => /\.ya?ml$/i.test(p))) {
+    const lines = readFileSync(f, "utf-8").split("\n");
+    if (!lines.some((l) => /^permissions\s*:/.test(l))) {
+      add(f, 1, "no top-level permissions: block, so GITHUB_TOKEN gets the repo's default", "set the least it needs, for example `permissions: { contents: read }`");
+    }
+    lines.forEach((l, i) => {
+      for (const m of l.matchAll(/\bsecrets\.([A-Za-z0-9_]+)/g)) {
+        if (personal(m[1])) add(f, i + 1, `secret ${m[1]} looks like a personal access token`, "use GITHUB_TOKEN with the least permissions:, or a GitHub App token; if a person's token is needed, a fine-grained one with an expiry");
+      }
+      if (LITERAL.test(l)) add(f, i + 1, "a token is written in the file", "rotate it now, then use a secret");
+    });
+  }
+  for (const f of [".mcp.json", ".claude/settings.json"].filter((p) => existsSync(p))) {
+    readFileSync(f, "utf-8")
+      .split("\n")
+      .forEach((l, i) => {
+        if (LITERAL.test(l)) add(f, i + 1, "a token is written in the file", "rotate it now, then read it from the environment");
+        for (const m of l.matchAll(/"([A-Za-z0-9_]+)"\s*:/g)) {
+          if (personal(m[1]) && /TOKEN|PAT|KEY/i.test(m[1])) add(f, i + 1, `${m[1]} names a personal token`, "prefer the user's own short-lived sign-in (gh auth) over a stored token");
+        }
+      });
+  }
+  for (const [key, value] of Object.entries(scripts)) {
+    for (const m of String(value).matchAll(/\$\{?([A-Z][A-Z0-9_]*)/g)) {
+      if (personal(m[1])) add("package.json", 0, `script "${key}" reads ${m[1]}, which looks like a personal token`, "use a short-lived sign-in or a GitHub App token");
+    }
+  }
+  const open = findings.filter((x) => !x.ok);
+  const kept = findings.filter((x) => x.ok);
+  if (findings.length) {
+    console.log(`  🔑 tokens — ${open.length} to look at${kept.length ? `, ${kept.length} accepted` : ""} (advisory: never fails --ci)`);
+    for (const x of open) console.log(`        ${x.file}${x.line ? `:${x.line}` : ""}  ${x.what}\n          → ${x.fix}`);
+    for (const x of kept) console.log(`        ✓ ${x.file}${x.line ? `:${x.line}` : ""}  accepted: ${x.ok.reason ?? "(no reason)"}`);
+    console.log(`        ${guide("docs/modules/agents.md#tokens")}\n`);
+  }
+}
 
 // The repo behind this doctor's release (0.18.0, #82). The plugin's doctor is the installed
 // govkit, so this says the repo's files are older than what is installed. Advisory: never --ci.
