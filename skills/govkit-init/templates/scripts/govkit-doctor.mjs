@@ -322,6 +322,14 @@ function standardsReport(m) {
 const standardsLines = standardsReport(manifest);
 if (standardsLines.length) console.log(`${standardsLines.join("\n")}\n`);
 
+// The repo behind this doctor's release (0.18.0, #82). The plugin's doctor is the installed
+// govkit, so this says the repo's files are older than what is installed. Advisory: never --ci.
+const repoRelease = semverOf(manifest.govkitVersion);
+if (repoRelease && DOCTOR_RELEASE && atLeast(repoRelease, DOCTOR_RELEASE) < 0 && manifest.updates?.notice !== false) {
+  console.log(`  ⬆️  This repo's govkit files are from ${repoRelease}; this doctor is govkit ${DOCTOR_RELEASE}. Run /govkit-init --upgrade.`);
+  console.log(`        what changed: ${guide("CHANGELOG.md")}\n`);
+}
+
 // ------------------------------------------------------------------ docs-kit (optional, #49)
 
 /**

@@ -4,6 +4,18 @@ All notable changes to govkit. Format: [Keep a Changelog](https://keepachangelog
 
 **Files in your repo.** A plugin update does not change the files `/govkit-init` copied into a repo. When a release changes one, its entry says which; `/govkit-init --upgrade` (0.6.0+) brings them current.
 
+## [0.18.0] - 2026-12-02
+
+### Added
+- **govkit tells you when there is something to update** (#82).
+  - **Your repo is behind the installed govkit.** At the start of a session, the session hook says so, once for each new version, with the command (`/govkit-init --upgrade`) and a link to what changed. It needs no network. Every repo gets this as soon as the plugin updates.
+  - **A newer govkit is out.** `/govkit-session status` reads govkit's latest public release, at most once a day, and says when it is newer than the installed one, with the update command. It sends nothing about your repo.
+  - `/govkit-doctor` shows the "repo is behind" line too. It never fails `--ci`.
+  - Turn either off in `govkit.json`: `"updates": { "notice": false }` for the session note, `"updates": { "check": false }` for the release check.
+- **README: "Staying up to date"**, including how to get an email for each release (Watch → Custom → Releases).
+
+Changed in your repo: `scripts/govkit-doctor.mjs` (the "repo is behind" line).
+
 ## [0.17.0] - 2026-12-02
 
 ### Added

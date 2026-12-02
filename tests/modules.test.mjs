@@ -108,7 +108,9 @@ test("the plugin's doctor links to its own release's guides, whatever version th
   }
   // govkitVersion plays no part, newer or older than the plugin (newer catches a doctor that
   // reads govkitVersion and happens to land on the floor, which equals the plugin today).
-  for (const v of ["mixed", "0.12.3", "0.9.9"]) assert.deepEqual(linkRefs(doctorIn({ govkitVersion: v })), refs, `govkitVersion ${v}`);
+  // Distinct refs: a repo behind the plugin also gets the "what changed" link (0.18.0, #82).
+  const distinct = (rs) => [...new Set(rs)];
+  for (const v of ["mixed", "0.12.3", "0.9.9"]) assert.deepEqual(distinct(linkRefs(doctorIn({ govkitVersion: v }))), distinct(refs), `govkitVersion ${v}`);
 });
 
 test("the repo's copy links to the release recorded for it, never below v0.10.0", () => {

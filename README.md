@@ -224,14 +224,29 @@ Dependencies run one way: release-gate-kit, then govkit, then your house standar
 
 **The session hook** is the only part that runs without being asked. It runs when a session starts and when it stops, in the repo Claude Code is working in. Source: [`hooks/docs-freshness.mjs`](hooks/docs-freshness.mjs).
 
-- **Does nothing** in a repo without `govkit.json`, or with `"sessionHook": false` under `guardrails["docs-sync-check"]`.
-- **Reads:** `govkit.json`, the declared dates in the tracker docs, and git's refs, log, diff and status. It makes no `gh` calls.
+- **Does nothing** in a repo without `govkit.json`. The tracker checks are off with `"sessionHook": false` under `guardrails["docs-sync-check"]`; the version notice is off with `"updates": { "notice": false }`.
+- **Reads:** `govkit.json`, the installed plugin's version, the declared dates in the tracker docs, and git's refs, log, diff and status. It makes no `gh` calls.
 - **Network:** git, to the repo's own `origin`, and nothing else. It runs `git ls-remote --heads origin <working branch>` when a session starts and at each stop (8-second limit). At stop it also runs `git fetch origin <working branch>`, only when origin's tip moved during the session, for example because a pull request merged on GitHub (20-second limit). No other hosts, no telemetry, no analytics.
-- **Writes, all inside `.git/`:** its session state in `.git/govkit/session-*.json` (not tracked, removed after 14 days). When the stop-time fetch runs, git updates `origin/<working branch>` and writes `FETCH_HEAD`, the same as a `git fetch` you run. It never touches your working tree, the index or your local branches.
+- **Writes, all inside `.git/`:** its session state in `.git/govkit/session-*.json` (not tracked, removed after 14 days), and the last version it told you about in `.git/govkit/update-notice.json`. When the stop-time fetch runs, git updates `origin/<working branch>` and writes `FETCH_HEAD`, the same as a `git fetch` you run. It never touches your working tree, the index or your local branches.
 - **Never reads `.govkit/session.md`.** A repo's own steps run only inside `/govkit-session`, and only after you trust that file. The trust record is `.git/govkit/session-trust.json`, never committed. See [EXTENDING.md](docs/EXTENDING.md).
-- **Says:** at session start, a note if a tracker is stale. At stop, once per change, a request for the session close when the working branch got code and no tracker changed.
+- **Says:** at session start, a note if a tracker is stale, and, once per installed govkit version, a note if this repo's govkit files are older. At stop, once per change, a request for the session close when the working branch got code and no tracker changed.
 
-**The skills** run only when you call them, through Claude Code's normal permissions. `/govkit-init` writes the files listed under [What it scaffolds](#what-it-scaffolds). `--upgrade` replaces a file govkit owns only after your yes. Neither one commits. `/govkit-session` and the release gate call `gh` for your GitHub repo. The scripts that init installs run only when you or your CI run them.
+**The skills** run only when you call them, through Claude Code's normal permissions. `/govkit-init` writes the files listed under [What it scaffolds](#what-it-scaffolds). `--upgrade` replaces a file govkit owns only after your yes. Neither one commits. `/govkit-session` and the release gate call `gh` for your GitHub repo. `/govkit-session status` also reads govkit's latest release from `api.github.com`, at most once a day, cached in `.git/govkit/latest-release.json`. It sends nothing about your repo. Turn it off with `"updates": { "check": false }`. The scripts that init installs run only when you or your CI run them.
+## Staying up to date
+
+govkit tells you when there is something to update. You don't need to watch for it.
+
+- **Your repo is behind the installed govkit.** At the start of a session, Claude says so once for each new version, with the command to run. `/govkit-session status` and `/govkit-doctor` show the same line.
+- **A newer govkit is out.** `/govkit-session status` checks govkit's latest release once a day and says when it is newer than yours.
+
+To hear about a release without opening Claude Code, watch the govkit repo on GitHub: **Watch → Custom → Releases**. GitHub then emails you for each release.
+
+When a new version is out:
+1. Update the plugin: `/plugin` → govkit → Update, or `claude plugin update govkit`. Then restart Claude Code.
+2. In each repo, run `/govkit-init --upgrade`. The steps are under [Upgrading](#upgrading).
+
+To turn the notes off, set `"updates": { "notice": false, "check": false }` in `govkit.json`.
+
 ## Upgrading
 
 A plugin update reaches the skills and the session hook at once. It does **not** change the files `/govkit-init` copied into your repo. To bring those up to date:

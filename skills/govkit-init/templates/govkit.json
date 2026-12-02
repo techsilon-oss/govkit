@@ -13,6 +13,12 @@
     "$comment": "Written by /govkit-init and /govkit-init --upgrade, never by hand: for each file govkit owns, the release that wrote it and the sha256 of what it wrote (LF line endings). A file whose hash no longer matches was edited locally, and the upgrade will not replace it without an explicit yes."
   },
 
+  "updates": {
+    "notice": true,
+    "check": true,
+    "$comment": "notice: at session start, say once per installed govkit version when this repo's govkit files are older (no network). check: /govkit-session status reads govkit's latest public release, at most once a day, and says when a newer one is out (one GET; nothing about this repo is sent). Set either to false to turn it off."
+  },
+
   "standards": {
     "house": null,
     "$comment": "docs/STANDARDS.md is govkit's default standard (owned: --upgrade keeps it current). Set `house` to your company's or team's own standard: a file in this repo (\"docs/HOUSE-STANDARD.md\") or an https:// link. A house standard adds rules or makes named ones stricter; it never drops one. null: govkit's default alone. /govkit-doctor shows which apply."
