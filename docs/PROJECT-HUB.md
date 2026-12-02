@@ -9,10 +9,10 @@ last checked 2026-12-02
 - **Stage:** live. Public on GitHub, installed from the marketplace (`claude plugin install govkit --marketplace techsilon-oss/govkit`).
 - **Released:** the latest `v*` tag; `CHANGELOG.md` has the history.
 - **Health:** `npm test`, and CI on every PR (`.github/workflows/ci.yml`). `main` is protected: a PR and green **Validate and test**, **DCO sign-off** and **Plain words** are required. `v*` tags can't be moved or deleted (ruleset).
-- **Last session:** shipped 0.15.0 to 0.18.0 (#82 update notices was the last), all tagged with Releases. All open decisions made (D-003 to D-010). 0.19.0 (#84, `/govkit-init --adopt`) is on `feat/adopt`.
+- **Last session:** shipped 0.19.0 to 0.22.0 (#84 adopt, #66 agents in three parts), all tagged with Releases. D-011 decided (#79: US government sources first). 0.23.0 (#67, evidence pack) is on `feat/evidence-pack`.
 - **Standing setup:** govkit runs its own weekly status report on the pinned issue #41 (Mondays ~07:00 UTC, `skipQuietDays`) and tracks its work with the tracker (register #38; categories now/next/later/triage). The e2e repo `jisujit/govkit-e2e` is kept, its schedule disabled (enable, run, disable for each manual test).
 - **Now:** nothing labelled `now` since #51 closed; the next pick is the owner's.
-- **Next, in order:** merge the stack in order: #85 (0.19.0 adopt), #86 (0.20.0 agents), #87 (0.21.0 sensitive paths), then 0.22.0 (Git AI notes, on `feat/ai-notes`; closes #66). Then #67 (evidence pack); its framework mappings (#79) wait on D-011.
+- **Next, in order:** merge 0.23.0 (#67 part 1: release pack, E1, E4–E10, E12). Then #67's next parts: tag and branch protection (E2, E3), decisions (E13), the doctor's state at the tag (E14), sensitive-path results (E11).
 - **Also next, order not set yet:** #65 (kit family), #78 (period evidence packs), #80 (idea: a company-wide policy every repo gets, builds on #61), release-gate-kit#5 (gate result as JSON, for #67).
 - **Later:** #69 (Azure DevOps; needs the owner action in #38), #70 (delivery metrics), #71 (security kit). #15 and #25 are ideas.
 
@@ -93,3 +93,5 @@ last checked 2026-12-02
 - 0.20.0 on `feat/agents` (#66 part A): `guardrails.agents` (opt-in), deny rules checked against the committed `.claude/settings.json`, `scripts/govkit-ai.mjs` (AI commits from the trailer), advisory token listing, the `@AGENTS.md` import check. govkit runs the module on itself.
 - 0.21.0 on `feat/sensitive-paths` (#66 part 3): `scripts/govkit-sensitive.mjs` + `govkit-sensitive-paths.yml` (rules from the base branch; a failed read fails), PR operations in the adapters. govkit runs it on itself, warn-only (one maintainer can't approve their own PR).
 - 0.22.0 on `feat/ai-notes` (#66 last part): `parseNoteV3`/`withNotes` in govkit-ai.mjs (reads refs/notes/ai v3, never writes), `mergeSettings()` host op, the doctor's lost-notes warning.
+- Merged and tagged 0.19.0 to 0.22.0 (#85 to #88) in order, restacking each next PR on main with `-s ours`. Owner decided D-011.
+- 0.23.0 on `feat/evidence-pack` (#67 part 1): `scripts/govkit-evidence.mjs` and `scripts/evidence-controls.json` (NIST CSF 2.0, FFIEC, NCUA 748 only), `githubEvidenceSource` in the adapters, `evidence-pack` opt-in module. govkit runs it on itself. Found: this clone has real Git AI notes (git-ai is installed; also on origin), so the lost-notes warning in govkit's own doctor is correct.

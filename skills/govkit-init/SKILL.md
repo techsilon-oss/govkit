@@ -1,7 +1,7 @@
 ---
 name: govkit-init
 description: Scaffold the core project guardrails (branch flow, Local Release Gate CI-fallback, PROJECT-HUB + PRIORITY-ROADMAP, generic CLAUDE.md) into the current project. Use when starting a new project, or to add govkit guardrails to an existing one. Non-destructive — creates missing files, appends/merges into existing ones, never overwrites. `/govkit-init --upgrade` brings the files govkit owns up to the installed version, replacing each only on an explicit yes.
-argument-hint: "[--skip <guardrail>]... | --upgrade | --adopt | tracker | agents"
+argument-hint: "[--skip <guardrail>]... | --upgrade | --adopt | tracker | agents | evidence-pack"
 allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/adopt.mjs" plan*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/modules.mjs" notes*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/tracker.mjs" labels*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/tracker.mjs" pins*)
 ---
 
@@ -176,6 +176,14 @@ Opt-in, like the tracker ([guide](../../docs/modules/agents.md)). Show its note 
 4. **Write** `templates/scripts/govkit-ai.mjs` to `./scripts/govkit-ai.mjs`, set `enabled: true`, and run `record` (Step 6) so `--upgrade` knows the file.
 5. **Sensitive paths** (optional). Ask whether some paths need a second person's approval, always or only for AI-assisted changes. On yes: set `sensitivePaths: true`; write `templates/scripts/govkit-sensitive.mjs` and `templates/.github/workflows/govkit-sensitive-paths.yml`; copy `templates/scripts/sensitive-paths.example.json` to `scripts/sensitive-paths.json` (only if absent) and edit its rules with the user. Say that the check reads its rules from the base branch, so it starts once merged, and that requiring it is a branch-protection setting the user makes.
 6. **Run the doctor** and show the agents line and any token findings. Token findings are advice: offer `tokens.accepted` with a reason for one the team keeps.
+
+## The evidence-pack module (`/govkit-init evidence-pack`)
+
+Opt-in ([guide](../../docs/modules/evidence-pack.md)). Show its note (`modules.mjs notes evidence-pack`) and ask once. On no: `guardrails.evidence-pack.enabled: false` with the user's reason. On yes:
+
+1. **Controls.** Say that the default mapping cites NIST CSF 2.0, the FFIEC IT Handbook and NCUA 12 CFR 748, and that SOC 2, ISO/IEC 27001 and PCI DSS aren't shipped (their terms limit copying). Ask whether the team has its auditor's mapping; if so, set `guardrails.evidence-pack.controls` to that file's path.
+2. **Write** `templates/scripts/govkit-evidence.mjs` and `templates/scripts/evidence-controls.json` to `./scripts/`, and `templates/scripts/govkit-ai.mjs` and `templates/scripts/govkit-adapters.mjs` if absent (the script imports both). Add `"govkit:evidence": "node scripts/govkit-evidence.mjs"` to `package.json` `scripts` (skip it if present), and the line `evidence/` to `.gitignore`. Set `enabled: true`, and run `record` (Step 6).
+3. **Try it** on the latest tag, on a yes: `npm run govkit:evidence -- --check`. It reads GitHub with the user's `gh` login and writes nothing. Show the exceptions, and say that the pack reports them; it doesn't judge.
 
 ## The tracker module (`/govkit-init tracker`)
 

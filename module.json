@@ -160,6 +160,21 @@
       "readMore": "docs/modules/agents.md"
     },
     {
+      "id": "evidence-pack",
+      "title": "Audit evidence pack",
+      "default": "opt-in",
+      "skippable": true,
+      "files": [
+        "scripts/govkit-evidence.mjs",
+        "scripts/evidence-controls.json"
+      ],
+      "youGet": "For each release, one file an auditor can read: every change and its pull request, who approved it and whether that was someone other than the author, the checks, the doc-sync and release-gate results, linked work items and AI-assisted commits. Exceptions come first, in plain words. Each item names the controls it may support in NIST CSF 2.0, the FFIEC IT Handbook and NCUA 12 CFR 748, or in your auditor's mapping.",
+      "changesOutsideRepo": "Nothing. It reads the host with your own access and writes local files in an ignored evidence/ folder. It never posts, comments or changes a setting.",
+      "costs": "A few API reads per change, with your own GitHub login or the workflow's token.",
+      "undo": "Set guardrails.evidence-pack.enabled to false with a skippedReason in govkit.json, delete scripts/govkit-evidence.mjs and scripts/evidence-controls.json, and remove the govkit:evidence npm script.",
+      "readMore": "docs/modules/evidence-pack.md"
+    },
+    {
       "id": "docs-kit",
       "title": "docs-kit in the doctor and the session",
       "default": "detected",

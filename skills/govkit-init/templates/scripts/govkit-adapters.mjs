@@ -331,6 +331,103 @@ export function githubPrSource({ api, repo, onFail = () => {} }) {
   };
 }
 
+/**
+ * What the audit evidence pack reads (0.23.0, #67). Reads only; never posts or changes a setting.
+ *
+ *   commitPrs(sha)          [number] the merged pull requests that brought the commit in | null
+ *   prDetail(number)        { number, title, url, author, mergedBy, mergedAt, base, headSha, mergeCommitSha, body } | null
+ *   prReviews(number)       [{ login, state, commitId }] oldest first
+ *   checkRuns(sha)          [{ name, status, conclusion }] | null
+ *   requiredChecks(branch)  { protected, names: [name] } | null   (the setting now, not at each merge)
+ *   prComments(number)      [{ login, body, createdAt }]
+ *
+ * null and a short list mean "couldn't read": each is also reported through onFail, so the pack
+ * lists it as unknown, never as a pass.
+ */
+export function githubEvidenceSource({ api, repo, onFail = () => {} }) {
+  const list = (path, what, opts) => paginate(api, path, onFail, what, opts);
+  const one = async (path, what) => {
+    const r = await api(path);
+    if (!r.ok || !r.data) {
+      onFail(what, r);
+      return null;
+    }
+    return r.data;
+  };
+  return {
+    name: "github",
+    async commitPrs(sha) {
+      const r = await api(`repos/${repo}/commits/${sha}/pulls?per_page=100`);
+      if (!r.ok || !Array.isArray(r.data)) {
+        onFail(`pull requests of commit ${sha.slice(0, 9)}`, r);
+        return null;
+      }
+      return r.data.filter((p) => p.merged_at).map((p) => p.number);
+    },
+    async prDetail(number) {
+      const d = await one(`repos/${repo}/pulls/${number}`, `pull request #${number}`);
+      if (!d) return null;
+      return {
+        number: d.number,
+        title: d.title ?? "",
+        url: d.html_url ?? null,
+        author: d.user?.login ?? null,
+        mergedBy: d.merged_by?.login ?? null,
+        mergedAt: d.merged_at ?? null,
+        base: d.base?.ref ?? null,
+        headSha: d.head?.sha ?? null,
+        mergeCommitSha: d.merge_commit_sha ?? null,
+        body: d.body ?? "",
+      };
+    },
+    async prReviews(number) {
+      const reviews = await list(`repos/${repo}/pulls/${number}/reviews?per_page=100`, `reviews of #${number}`);
+      return reviews.map((r) => ({ login: r.user?.login ?? null, state: r.state, commitId: r.commit_id ?? null }));
+    },
+    async checkRuns(sha) {
+      let failed = false;
+      const runs = await paginate(api, `repos/${repo}/commits/${sha}/check-runs?per_page=100`, (w, r) => ((failed = true), onFail(w, r)), `checks on ${sha.slice(0, 9)}`, {
+        pick: (d) => d?.check_runs,
+      });
+      return failed ? null : runs.map((c) => ({ name: c.name, status: c.status, conclusion: c.conclusion ?? null }));
+    },
+    async requiredChecks(branch) {
+      // Branch protection (read access is enough on this endpoint) and rulesets, together.
+      const b = await one(`repos/${repo}/branches/${encodeURIComponent(branch)}`, `protection of ${branch}`);
+      if (!b) return null;
+      const names = new Set(b.protection?.required_status_checks?.contexts ?? []);
+      const rules = await api(`repos/${repo}/rules/branches/${encodeURIComponent(branch)}?per_page=100`);
+      if (!rules.ok || !Array.isArray(rules.data)) {
+        onFail(`rulesets of ${branch}`, rules);
+        return null;
+      }
+      for (const r of rules.data) {
+        if (r.type !== "required_status_checks") continue;
+        for (const c of r.parameters?.required_status_checks ?? []) names.add(c.context);
+      }
+      return { protected: Boolean(b.protected) || rules.data.length > 0, names: [...names] };
+    },
+    async prComments(number) {
+      const comments = await list(`repos/${repo}/issues/${number}/comments?per_page=100`, `comments on #${number}`);
+      return comments.map((c) => ({ login: c.user?.login ?? null, body: c.body ?? "", createdAt: c.created_at ?? null }));
+    },
+  };
+}
+
+/** The evidence source for the configured host. Throws, in plain words, for one not built yet. */
+export function evidenceSource(cfg, deps) {
+  if (cfg.host === "github") return githubEvidenceSource(deps);
+  throw new Error(describeProblem({ setting: "host", value: cfg.host, kind: SETTINGS.host.known.includes(cfg.host) ? "not-built" : "unknown" }));
+}
+
+/**
+ * The repo and a token from the local gh login, for a script run on a developer's machine.
+ * → { repo, token } with null for what gh can't give. The token is never printed.
+ */
+export function localGithubIdentity({ run = ghRunner } = {}) {
+  return { repo: run(["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"]) || null, token: run(["auth", "token"]) || null };
+}
+
 /** The pull-request source for the configured host. Throws, in plain words, for one not built yet. */
 export function prSource(cfg, deps) {
   if (cfg.host === "github") return githubPrSource(deps);
