@@ -1,6 +1,6 @@
 {
   "$comment": "govkit guardrail manifest. Written by /govkit-init, read by /govkit-doctor and /govkit config. This file is the DECLARED state; the doctor compares it against what is actually on disk and reports the difference. A guardrail you deliberately do not want is recorded here with enabled:false and a reason — so a missing guardrail is always either a recorded decision or a finding, never an accident.",
-  "govkitVersion": "0.19.0",
+  "govkitVersion": "0.20.0",
   "project": {
     "name": "govkit",
     "deployTarget": "none (users install the plugin from GitHub)",
@@ -21,44 +21,48 @@
   "files": {
     "$comment": "Written by /govkit-init and /govkit-init --upgrade, never by hand: for each file govkit owns, the release that wrote it and the sha256 of what it wrote (LF line endings). A file whose hash no longer matches was edited locally, and the upgrade will not replace it without an explicit yes.",
     "scripts/docs-sync-check.mjs": {
-      "version": "0.19.0",
+      "version": "0.20.0",
       "sha256": "2327986eb413c9a5cfd1de0135389e1f6788520b3cb9a0c919dbd8be21f4504e"
     },
     "scripts/govkit-doctor.mjs": {
-      "version": "0.19.0",
-      "sha256": "8b99a05b82a5fe4288ac5ec37326b7e67486c044693684238f68b404f2edc316"
+      "version": "0.20.0",
+      "sha256": "7a12d5dbf192cf130228a24327ef42fa068933686e9c279505e3d391b768c421"
     },
     ".githooks/pre-push": {
-      "version": "0.19.0",
+      "version": "0.20.0",
       "sha256": "cff9f96c7973b453b68557f8591a7524a9ef6d4ed0c4c43b59eda5999f22cbb6"
     },
     ".githooks/install-hooks.sh": {
-      "version": "0.19.0",
+      "version": "0.20.0",
       "sha256": "805082669618d992e8e6cdb23fac7864a34a78d0239f16cc0ce70a3f6ea62f86"
     },
     "scripts/govkit-docsync.mjs": {
-      "version": "0.19.0",
+      "version": "0.20.0",
       "sha256": "a3b82f2d1abf1533cc2883900ea2adc6de898b3897e272e538bb21438f7bf43c"
     },
     ".github/workflows/govkit-docsync.yml": {
-      "version": "0.19.0",
+      "version": "0.20.0",
       "sha256": "d7ca88b25121cb55e96ba25ba1ae526efd607b3db20c5a0ae182ae5a46adac8a"
     },
     "scripts/daily-report/report.mjs": {
-      "version": "0.19.0",
+      "version": "0.20.0",
       "sha256": "92802fbd6656df4500ee76dbe62fd01a23da787f96fcdc4873f5bdd14eacdb68"
     },
     ".github/workflows/govkit-daily-report.yml": {
-      "version": "0.19.0",
+      "version": "0.20.0",
       "sha256": "0ad2f2dd9fad8fc6ae0b5241a66cd91353b5b5a2def11e41051b0d8a1163376a"
     },
     "scripts/govkit-adapters.mjs": {
-      "version": "0.19.0",
+      "version": "0.20.0",
       "sha256": "1a8a39f2301dddcf4ef3813ccd9caae0346d136aa4b314f4cebd591f4677b8ee"
     },
     "docs/STANDARDS.md": {
-      "version": "0.19.0",
+      "version": "0.20.0",
       "sha256": "e9c8a1c035cafe03facea23e0e45f7af0422bb4d5c814ed9b5edc00131a14a83"
+    },
+    "scripts/govkit-ai.mjs": {
+      "version": "0.20.0",
+      "sha256": "2a9bfd03f5b296a83d060b8f8963bc5431100e8b78ca3c163c497196605bb624"
     }
   },
   "upstreams": {
