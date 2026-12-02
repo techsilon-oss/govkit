@@ -4,6 +4,19 @@ All notable changes to govkit. Format: [Keep a Changelog](https://keepachangelog
 
 **Files in your repo.** A plugin update does not change the files `/govkit-init` copied into a repo. When a release changes one, its entry says which; `/govkit-init --upgrade` (0.6.0+) brings them current.
 
+## [0.14.0] - 2026-12-02
+
+### Added
+- **Host and tracker adapters** (#64, DEC-008). govkit's scripts no longer call GitHub directly: they ask `scripts/govkit-adapters.mjs` for operations (the default branch, the last CI run, open work items, the register, posting the status report), and the adapter for the configured host and tracker answers. Two new `govkit.json` settings choose them: `host` (where the code and CI live) and `tracker` (where the work is recorded). **Both default to `github`, so nothing changes for you and no edit is needed.** Azure DevOps is planned (#69); a planned value shows its facts as "unknown", and `/govkit-doctor` says it is not built yet.
+- `/govkit-doctor` reports an unknown `host` or `tracker` value as missing, a planned one as a warning, and a missing `scripts/govkit-adapters.mjs` when a script imports it.
+- `/govkit-init --upgrade` refuses to write a script without the adapters it imports, or to put them where the import can't find them through `paths`.
+- A comparison of products for AI attribution, compliance evidence and delivery metrics, for the AI-agent governance and audit evidence stories: [docs/research/products-2026-12.md](docs/research/products-2026-12.md) (#68).
+
+### Fixed
+- **`/govkit-session` in a repo with no `release:status` script** (#63): instead of npm's `Missing script`, it says whether `versioning` was turned off on purpose or isn't installed, and answers the version and tag question with `git`. The same at close (`release:tag`) and in the merge flow (`release:bump`).
+
+Changed in your repo: **new** `scripts/govkit-adapters.mjs`; `scripts/docs-sync-check.mjs` and `scripts/daily-report/report.mjs` (they read through the adapters; same output); `scripts/govkit-doctor.mjs` (the host and tracker check). Upgrade `scripts/govkit-adapters.mjs` together with the scripts that import it: `--upgrade` offers them together.
+
 ## [0.13.2] - 2026-11-14
 
 ### Changed
