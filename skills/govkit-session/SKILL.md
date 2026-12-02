@@ -7,7 +7,7 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/project-st
 
 # /govkit-session — start, run and close a work session
 
-> Renamed from `/sdlc` in govkit 0.8.0, so it can't clash with a project's own `/sdlc` skill. `/sdlc` still works as an alias until the first minor release on or after 2026-11-28.
+> Renamed from `/sdlc` in govkit 0.8.0, so it can't clash with a project's own `/sdlc` skill. The `/sdlc` alias was removed in 0.16.0.
 
 A generic, self-contained workflow for any project scaffolded by `/govkit-init`. Assumes the govkit structure: `docs/PROJECT-HUB.md`, `docs/PRIORITY-ROADMAP.md`, a `release-gate`, and a `feature → <working-branch> → main` flow. Uses only `git` and the `gh` CLI — no other plugins, MCP, or services required.
 

@@ -221,8 +221,10 @@
       "docs/archive/**",
       "docs/UPGRADING.md",
       "docs/PROJECT-HUB.md",
-      "docs/FAQ.md"
+      "docs/FAQ.md",
+      "skills/**",
+      "tests/**"
     ],
-    "$comment": "The doctor lists references to names govkit renamed in 0.8.0. Kept on purpose: docs/archive (the 0.1.0 build notes, history), docs/UPGRADING.md (it documents the rename) docs/PROJECT-HUB.md (its decisions log records it) and docs/FAQ.md (it answers how to follow the rename)."
+    "$comment": "The doctor and the upgrade check list references to names govkit renamed in 0.8.0. Kept on purpose: docs/archive (the 0.1.0 build notes, history), docs/UPGRADING.md (it documents the rename), docs/PROJECT-HUB.md (its decisions log records it), docs/FAQ.md (it answers how to follow the rename), and skills/ and tests/ (the code that finds and moves the old names, and its tests)."
   }
 }

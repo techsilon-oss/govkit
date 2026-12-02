@@ -2,6 +2,35 @@
 
 Most releases need only `/govkit-init --upgrade` (see the README's [Upgrading](../README.md#upgrading)). A release that renames or removes something gets a section here with the exact steps. [CHANGELOG.md](../CHANGELOG.md) lists every release.
 
+## 0.15 → 0.16
+
+0.16.0 removes the old names that 0.8.0 kept as aliases (#29). A repo that still uses one gets a clear failure, not a silent change.
+
+| Removed | Use instead |
+|---|---|
+| `/sdlc` | `/govkit-session` |
+| `/sdlc-docs` | `/govkit-docsync` |
+| npm scripts `sdlc-docs:audit`, `:gate`, `:report` | `docsync:audit`, `:gate`, `:report` |
+
+If your repo has **its own** `/sdlc` or `/sdlc-docs` skill (`.claude/skills/sdlc/`), it is not affected: that skill is yours.
+
+### Steps, in each repo
+1. Update the plugin, then restart Claude Code.
+2. Commit or stash your work.
+3. Run `/govkit-init --upgrade`.
+4. Say yes to `package.json#scripts`, if it is listed. It removes each `sdlc-docs:*` script whose value is still exactly `npm run docsync:<name>`, the alias 0.8.0 wrote.
+5. Read the lines that start with ℹ️. Each is an old script that you changed. The upgrade keeps it. Rename or remove it yourself.
+6. Run `/govkit-doctor`. Fix each line marked ❌: a workflow, a git hook or a script that still runs an old name. `--ci` fails on those lines.
+7. Commit: `chore(govkit): upgrade to 0.16.0`.
+
+### A repo still on 0.7 or older
+The upgrade still carries the whole 0.8.0 rename: it moves `scripts/sdlc-docs.mjs` and `sdlc-docs.yml` to their new names, and renames the npm scripts in place. No alias is left behind. Follow [0.7 → 0.8](#07--08) for the rest.
+
+### Common problems
+- **The doctor's `--ci` fails after the upgrade.** A workflow, a git hook or a `package.json` script still runs an old name. The doctor prints the file and line. Change it to the new name.
+- **`/sdlc` says "unknown skill".** Use `/govkit-session`. Update any doc that tells people to run `/sdlc`.
+- **A mention in a doc.** It is a warning only. Fix it, or add it to `oldNames.ignore` in `govkit.json`.
+
 ## 0.9 → 0.10
 
 Nothing is renamed. One requirement can break a CI setup:
@@ -14,7 +43,7 @@ Then, as usual:
 
 ## 0.7 → 0.8
 
-0.8.0 renames govkit's skills so they can't clash with a project's own skills of the same name, and moves the files and npm scripts that went with them. **The old names keep working until the first minor release on or after 2026-11-28 (extended in 0.9.0, which first planned to remove them).**
+0.8.0 renames govkit's skills so they can't clash with a project's own skills of the same name, and moves the files and npm scripts that went with them. **The old names worked as aliases until 0.16.0, which removed them: see [0.15 → 0.16](#015--016).**
 
 | Old | New |
 |---|---|
@@ -22,7 +51,7 @@ Then, as usual:
 | `/sdlc-docs` | `/govkit-docsync` |
 | `scripts/sdlc-docs.mjs` | `scripts/govkit-docsync.mjs` |
 | `.github/workflows/sdlc-docs.yml` | `.github/workflows/govkit-docsync.yml` (the **check name**, "Doc-sync (gate)" / "Doc-sync (warn)", **is unchanged**: a branch protection rule requiring it keeps working) |
-| npm scripts `sdlc-docs:audit`, `:gate`, `:report` | `docsync:audit`, `:gate`, `:report` (the old keys stay as aliases until the first minor release on or after 2026-11-28) |
+| npm scripts `sdlc-docs:audit`, `:gate`, `:report` | `docsync:audit`, `:gate`, `:report` (0.8.0 to 0.15.x kept the old keys as aliases; 0.16.0 renames them in place) |
 
 ### Steps, in each repo
 
@@ -41,7 +70,4 @@ Then, as usual:
 6. **The `CLAUDE.md` govkit block** now says `/govkit-session`. If you never edited your block, it matches an older release's and the upgrade offers the new one, default yes. If you edited it, it shows the diff and defaults to no, because the block is yours: take the new lines (the diff is saved), or change `/sdlc` by hand.
 7. Review `git diff` and commit: `chore(govkit): upgrade to 0.8.0`.
 
-### What the first minor release on or after 2026-11-28 will do
-- Remove the `/sdlc` and `/sdlc-docs` alias skills.
-- Remove an old `sdlc-docs:*` npm script **only if its value is still exactly** `npm run docsync:<name>`. A key you changed is reported and kept.
-- Make the doctor's `--ci` fail on govkit-only old names (the npm scripts, the runner, the workflow file name). Mentions of `/sdlc` never fail it.
+0.16.0 removed the aliases. See [0.15 → 0.16](#015--016).

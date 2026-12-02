@@ -4,6 +4,25 @@ All notable changes to govkit. Format: [Keep a Changelog](https://keepachangelog
 
 **Files in your repo.** A plugin update does not change the files `/govkit-init` copied into a repo. When a release changes one, its entry says which; `/govkit-init --upgrade` (0.6.0+) brings them current.
 
+## [0.16.0] - 2026-12-02
+
+**Breaking: the 0.8.0 aliases are removed.** Follow [UPGRADING 0.15 → 0.16](docs/UPGRADING.md#015--016).
+
+### Removed
+- **`/sdlc` and `/sdlc-docs`** (#29). Use `/govkit-session` and `/govkit-docsync`. A repo with its own `/sdlc` skill is not affected.
+- **The `sdlc-docs:*` npm script aliases.** `/govkit-init --upgrade` offers `package.json#scripts`: it removes each alias whose value is still exactly what 0.8.0 wrote, and keeps and reports one you changed. A repo still on 0.7 or older gets the scripts renamed in place, with no alias.
+
+### Changed
+- **`/govkit-doctor --ci` fails where an old name would run:** a workflow, a git hook or a `package.json` script that still runs `sdlc-docs:*`, `scripts/sdlc-docs.mjs` or `sdlc-docs.yml`. The doctor marks those lines ❌. A mention in a doc, and `/sdlc` anywhere, stays a warning.
+
+### Added
+- **`/govkit-init --upgrade` says what's left** (#60):
+  - a REVIEW list of the files outside govkit's own that still name an old path or script, with file and line. It rewrites none of them.
+  - for each edited file, the lines your copy has that the new template doesn't, or "replacing loses nothing".
+  - the `UPGRADING.md` sections that apply between your recorded version and the installed one.
+
+Changed in your repo: `scripts/govkit-doctor.mjs` (the `--ci` rule for old names); `package.json` (only the alias scripts, only on your yes).
+
 ## [0.15.0] - 2026-12-02
 
 ### Added

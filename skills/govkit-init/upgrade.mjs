@@ -45,6 +45,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -55,6 +56,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const TEMPLATES = join(HERE, "templates");
 const HISTORY = join(HERE, "template-history.json");
 const PLUGIN_JSON = resolve(HERE, "..", "..", ".claude-plugin", "plugin.json");
+const UPGRADING = resolve(HERE, "..", "..", "docs", "UPGRADING.md");
 
 /**
  * The files govkit owns in a repo, with the guardrail each belongs to (null: always installed).
@@ -110,12 +112,15 @@ const RELEASE_GATE = "scripts/release-gate.ts";
 const CLAUDE_MD = "CLAUDE.md";
 const PACKAGE_JSON = "package.json";
 const BOOTSTRAP = "govkit.json#bootstrapDocs";
+/** The package.json script changes on their own: the 0.8.0 aliases removed (#29), when no runner rename is pending. */
+export const PKG_SCRIPTS = "package.json#scripts";
+const runnerRenamePending = (report) => report.files.some((f) => f.path === NEW_RUNNER && (f.status === "rename" || f.status === "rename-edited"));
 
 /**
- * package.json is the one file govkit edits that it does not own. Only script values that run the
- * renamed doc-sync runner change: the path is rewritten, and the three scripts init wrote are
- * renamed `docsync:*`, with the old key kept, until at least 2026-11-28, as exactly this alias string. The alias-removal release
- * removes an old key only if its value is still exactly the alias.
+ * package.json is the one file govkit edits that it does not own. Only the doc-sync scripts change:
+ * a value that runs the old runner gets the new path, and the three scripts init wrote are renamed
+ * `docsync:*`. 0.8.0 to 0.15.x kept each old key as exactly the alias string below; 0.16.0 (#29)
+ * removes an old key only while its value is still exactly that alias.
  */
 const OLD_RUNNER = "scripts/sdlc-docs.mjs";
 const NEW_RUNNER = "scripts/govkit-docsync.mjs";
@@ -350,6 +355,7 @@ export function check(root = process.cwd()) {
           status: versions.length ? "rename" : "rename-edited",
           versions,
           matches: versions.length ? range(versions, order) : null,
+          ...(versions.length ? {} : { loses: lostLines(oldText, render(entry, root, manifest)) }),
         });
         continue;
       }
@@ -371,6 +377,7 @@ export function check(root = process.cwd()) {
       versions,
       matches: versions.length ? range(versions, order) : null,
       editedSinceRecorded: status === "edited" && Boolean(recorded[entry.path]),
+      ...(status === "edited" ? { loses: lostLines(text, render(entry, root, manifest)) } : {}),
       // Both names present: the new file is in, the old one was left behind (or edited and kept).
       oldStillPresent: old && readText(join(root, oldAt)) !== null ? old.path : null,
     });
@@ -435,7 +442,103 @@ export function check(root = process.cwd()) {
     packageJson: packagePlan(root),
     bootstrapDocs,
     prettier,
+    review: manifest ? reviewList(root, manifest) : [],
+    // From the recorded version; when govkit.json has none, from what the files say.
+    upgradeSteps: upgradeSections(manifest?.govkitVersion ?? (agreed === "mixed" ? null : agreed), current),
   };
+}
+
+// ------------------------------------------------------------------ what the upgrade leaves to you (#60)
+
+/** The names 0.8.0 renamed and 0.16.0 removed, as the doctor lists them. govkit's own: no project uses them. */
+const OLD_NAMES = [
+  [/\bsdlc-docs:(audit|gate|report)\b/, "sdlc-docs:* npm script (now docsync:*)"],
+  [/scripts\/sdlc-docs\.mjs/, "scripts/sdlc-docs.mjs (now scripts/govkit-docsync.mjs)"],
+  [/\bsdlc-docs\.yml\b/, "sdlc-docs.yml (now govkit-docsync.yml)"],
+];
+// Files the upgrade itself changes (owned files, package.json, govkit.json), history that should
+// keep the old names, and govkit's own upgrade notes.
+const NOT_REVIEWED = /^(CHANGELOG\.md|package\.json|govkit\.json|docs\/archive\/.*|docs\/UPGRADING\.md)$/;
+
+/**
+ * Tracked files that still name an old script or path, with file and line. Read-only: the upgrade
+ * rewrites only the files it owns, so these are the ones to change by hand. Honours oldNames.ignore.
+ */
+export function reviewList(root, manifest = readJson(join(root, "govkit.json"))) {
+  let tracked;
+  try {
+    tracked = git(root, ["ls-files", "-z"]).split("\0").filter(Boolean);
+  } catch {
+    return []; // not a git repo: nothing to scan reliably
+  }
+  const owned = new Set(OWNED.flatMap((e) => [located(manifest, e.path, root), e.renamedFrom ? located(manifest, e.renamedFrom.path, root) : null]));
+  const globRe = (g) => new RegExp(`^${g.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*/g, "\0").replace(/\*/g, "[^/]*").replace(/\0/g, ".*")}$`);
+  const ignore = (manifest?.oldNames?.ignore ?? []).map((e) => {
+    const m = /^(.*):(\d+)$/.exec(e);
+    return m ? { re: globRe(m[1]), line: Number(m[2]) } : { re: globRe(e), line: null };
+  });
+  const ignored = (file, line) => ignore.some((i) => i.re.test(file) && (i.line === null || i.line === line));
+  const out = [];
+  for (const file of tracked) {
+    if (owned.has(file) || NOT_REVIEWED.test(file) || symlinkOnPath(root, file)) continue;
+    const p = join(root, file);
+    let st;
+    try {
+      st = statSync(p);
+    } catch {
+      continue; // deleted in the working tree
+    }
+    if (!st.isFile() || st.size > 1_000_000) continue;
+    const text = readFileSync(p, "utf-8");
+    if (text.includes("\0")) continue; // binary
+    text.split("\n").forEach((line, i) => {
+      for (const [re, what] of OLD_NAMES) if (re.test(line) && !ignored(file, i + 1)) out.push({ file, line: i + 1, what });
+    });
+  }
+  return out;
+}
+
+/**
+ * For an edited owned file: the lines in the repo's copy that the template lacks, so the user sees
+ * what saying yes would drop. Blank lines don't count. Empty means replacing loses nothing.
+ */
+export function lostLines(have, want) {
+  const keep = new Set(want.replace(/\r\n/g, "\n").split("\n").map((l) => l.trim()));
+  return have
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((text, i) => ({ line: i + 1, text }))
+    .filter((l) => l.text.trim() && !keep.has(l.text.trim()));
+}
+
+const parseVersion = (v) => (/^(\d+)\.(\d+)(?:\.(\d+))?/.exec(String(v ?? "")) ?? []).slice(1, 4).map((n) => Number(n ?? 0));
+const cmpVersion = (a, b) => {
+  const [x, y] = [parseVersion(a), parseVersion(b)];
+  for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0);
+  return 0;
+};
+/** GitHub's anchor for a heading: lower case, punctuation dropped, spaces to dashes. */
+export const anchorOf = (heading) =>
+  heading
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N} _-]/gu, "")
+    .replace(/ /g, "-");
+
+/**
+ * The docs/UPGRADING.md sections between the repo's recorded version and the installed one: the
+ * releases that need more than `--upgrade`. A section `## a.b → c.d` applies when the repo is below
+ * c.d and the plugin is at or above it. Unknown or "mixed" versions give none: there is no range.
+ */
+export function upgradeSections(from, to, text = readText(UPGRADING)) {
+  if (!text || !parseVersion(from).length || !parseVersion(to).length) return [];
+  const out = [];
+  for (const m of text.matchAll(/^## (\d+\.\d+) → (\d+\.\d+)\s*$/gm)) {
+    const target = `${m[2]}.0`;
+    if (cmpVersion(from, target) < 0 && cmpVersion(target, to) <= 0) {
+      out.push({ heading: `${m[1]} → ${m[2]}`, anchor: anchorOf(`${m[1]} → ${m[2]}`) });
+    }
+  }
+  return out.sort((a, b) => cmpVersion(a.heading.split(" → ")[1], b.heading.split(" → ")[1]));
 }
 
 // ------------------------------------------------------------------ package.json (the one exception)
@@ -458,44 +561,66 @@ export function packagePlan(root) {
   }
   const scripts = pkg.scripts ?? {};
   const rewrite = (v) => v.replace(RUNNER_REF, (_, pre) => `${pre}${NEW_RUNNER}`);
+  const runsOld = (v) => typeof v === "string" && new RegExp(RUNNER_REF.source).test(v);
+  // Three kinds of change, each on one line: `to` rewrites the value; `rename` also renames the key;
+  // `remove` drops the line. 0.16.0 (#29) ends the 0.8.0 aliases: an old key is renamed when it
+  // still runs the old runner, removed when it is exactly the alias 0.8.0 wrote, and otherwise
+  // kept and reported, because the user changed it.
   const changes = [];
+  const kept = [];
   for (const [key, value] of Object.entries(scripts)) {
-    if (typeof value !== "string" || !new RegExp(RUNNER_REF.source).test(value)) continue;
     const renamed = SCRIPT_RENAMES[key];
     if (renamed) {
-      if (scripts[renamed] === undefined) changes.push({ key: renamed, add: rewrite(value), before: key });
-      changes.push({ key, from: value, to: aliasFor(renamed) });
-    } else {
+      if (runsOld(value)) {
+        if (scripts[renamed] === undefined) changes.push({ key, from: value, rename: renamed, to: rewrite(value) });
+        else changes.push({ key, from: value, remove: true, alias: renamed });
+      } else if (value === aliasFor(renamed) && scripts[renamed] !== undefined) {
+        changes.push({ key, from: value, remove: true, alias: renamed });
+      } else {
+        kept.push({ key, value, reason: value === aliasFor(renamed) ? `"${renamed}" is not in package.json` : "changed in this repo" });
+      }
+    } else if (runsOld(value)) {
       changes.push({ key, from: value, to: rewrite(value) });
     }
   }
-  if (!changes.length) return { status: "current" };
+  if (!changes.length) return { status: "current", kept };
 
   let out = text.replace(/\r\n/g, "\n");
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  for (const c of changes.filter((x) => x.from !== undefined)) {
-    const re = new RegExp(`^(\\s*)${esc(JSON.stringify(c.key))}(\\s*:\\s*)${esc(JSON.stringify(c.from))}(,?)\\s*$`, "m");
+  for (const c of changes) {
+    const re = new RegExp(`^(\\s*)${esc(JSON.stringify(c.key))}(\\s*:\\s*)${esc(JSON.stringify(c.from))}(,?)[ \\t]*$`, "m");
     const m = out.match(re);
-    if (!m) return { status: "manual", reason: `cannot find "${c.key}" on a line of its own`, changes };
-    const added = changes.find((x) => x.add !== undefined && x.before === c.key);
-    const line = `${m[1]}${JSON.stringify(c.key)}${m[2]}${JSON.stringify(c.to)}${m[3]}`;
-    const prefix = added ? `${m[1]}${JSON.stringify(added.key)}${m[2]}${JSON.stringify(added.add)},\n` : "";
-    out = out.replace(re, () => `${prefix}${line}`);
+    if (!m) return { status: "manual", reason: `cannot find "${c.key}" on a line of its own`, changes, kept };
+    if (c.remove) {
+      const start = m.index;
+      let end = start + m[0].length;
+      if (out[end] === "\n") end++;
+      let head = out.slice(0, start);
+      // The last entry has no comma: the entry before it loses its own.
+      if (!m[3]) head = head.replace(/,(\s*)$/, "$1");
+      out = head + out.slice(end);
+    } else {
+      const line = `${m[1]}${JSON.stringify(c.rename ?? c.key)}${m[2]}${JSON.stringify(c.to)}${m[3]}`;
+      out = out.replace(re, () => line);
+    }
   }
   // Proof: the scripts are exactly the intended ones, and nothing else in the file moved.
   const want = { ...scripts };
-  for (const c of changes) want[c.key] = c.add ?? c.to;
+  for (const c of changes) {
+    if (c.remove || c.rename) delete want[c.key];
+    if (!c.remove) want[c.rename ?? c.key] = c.to;
+  }
   let after;
   try {
     after = JSON.parse(out);
   } catch {
-    return { status: "manual", reason: "the edited package.json would not parse", changes };
+    return { status: "manual", reason: "the edited package.json would not parse", changes, kept };
   }
   const rest = (o) => stable({ ...o, scripts: undefined });
   if (stable(after.scripts) !== stable(want) || rest(after) !== rest(pkg)) {
-    return { status: "manual", reason: "package.json is not shaped for a line edit", changes };
+    return { status: "manual", reason: "package.json is not shaped for a line edit", changes, kept };
   }
-  return { status: "migrate", changes, text: out };
+  return { status: "migrate", changes, kept, text: out };
 }
 
 /** JSON with keys sorted at every level: equality that ignores key order. */
@@ -668,6 +793,14 @@ export function apply(paths, root = process.cwd()) {
       if (report.bootstrapDocs.status !== "offer") throw new Error(`bootstrapDocs is ${report.bootstrapDocs.status}; nothing to offer`);
       continue;
     }
+    if (p === PKG_SCRIPTS) {
+      if (runnerRenamePending(report)) throw new Error(`the package.json scripts change with ${NEW_RUNNER}: apply that instead`);
+      if (report.packageJson.status === "manual") throw new Error(`package.json: ${report.packageJson.reason}. Change the scripts by hand.`);
+      if (report.packageJson.status !== "migrate") throw new Error("package.json scripts: nothing to change");
+      const link = symlinkOnPath(root, PACKAGE_JSON);
+      if (link) throw linkError(link, PACKAGE_JSON);
+      continue;
+    }
     const entry = OWNED.find((e) => e.path === p);
     const target = entry ? located(manifest, p, root) : p;
     const link = symlinkOnPath(root, target);
@@ -697,6 +830,23 @@ export function apply(paths, root = process.cwd()) {
   assertRequires(paths, report, manifest, root);
   let reformatted = false;
   for (const path of paths) {
+    if (path === PKG_SCRIPTS) {
+      writeFileSync(join(root, PACKAGE_JSON), report.packageJson.text);
+      // govkit.json names an old key only when someone listed it by hand: follow the rename, unless
+      // the new name is already there.
+      const text = readText(join(root, "govkit.json")) ?? "";
+      const swaps = report.packageJson.changes
+        .filter((c) => SCRIPT_RENAMES[c.key] && text.includes(JSON.stringify(c.key)) && !text.includes(JSON.stringify(SCRIPT_RENAMES[c.key])))
+        .map((c) => [c.key, SCRIPT_RENAMES[c.key]]);
+      if (swaps.length) {
+        reformatted ||= writeManifest(
+          root,
+          (m) => Object.assign(m, swaps.reduce((acc, [a, b]) => renameEverywhere(acc, a, b), m)),
+          swaps,
+        );
+      }
+      continue;
+    }
     if (path === BOOTSTRAP) {
       reformatted ||= writeManifest(root, (m) => {
         m.guardrails["docs-sync-check"].bootstrapDocs = [...NEW_BOOTSTRAP];
@@ -888,6 +1038,14 @@ function printReport(r) {
     }
     if (f.at && f.at !== f.path) note += ` (at ${f.at})`;
     console.log(`  ${icon[f.status]} ${f.path.padEnd(34)} ${note}`);
+    if (f.loses) {
+      if (!f.loses.length) console.log(`        replacing it loses nothing: every line of yours is in the new template`);
+      else {
+        console.log(`        replacing it loses ${f.loses.length} line(s) of yours that the template lacks:`);
+        for (const l of f.loses.slice(0, 10)) console.log(`          ${f.from ? f.fromAt : f.at}:${l.line}  ${l.text.trim().slice(0, 100)}`);
+        if (f.loses.length > 10) console.log(`          … and ${f.loses.length - 10} more: see \`upgrade.mjs diff ${f.path}\``);
+      }
+    }
   }
   if (r.releaseGate.status === "outdated") {
     console.log(`  ⬆️  ${RELEASE_GATE.padEnd(34)} vendored ${r.releaseGate.have ?? "?"}, plugin ships ${r.releaseGate.ship}`);
@@ -902,11 +1060,16 @@ function printReport(r) {
     console.log(`
   package.json — the one file govkit edits that it does not own; only these scripts change:`);
     for (const c of r.packageJson.changes) {
-      console.log(c.add !== undefined ? `    + "${c.key}": "${c.add}"` : `    ~ "${c.key}": "${c.from}"  ->  "${c.to}"`);
+      if (c.remove) console.log(`    - "${c.key}": "${c.from}"  (the 0.8.0 alias; "${c.alias}" stays)`);
+      else if (c.rename) console.log(`    ~ "${c.key}" -> "${c.rename}": "${c.to}"`);
+      else console.log(`    ~ "${c.key}": "${c.from}"  ->  "${c.to}"`);
     }
   } else if (r.packageJson?.status === "manual") {
     console.log(`
-  package.json still runs ${OLD_RUNNER}, but ${r.packageJson.reason}: point those scripts at ${NEW_RUNNER} by hand.`);
+  package.json scripts need a change (the ${OLD_RUNNER} rename, or the 0.8.0 aliases), but ${r.packageJson.reason}: change them by hand.`);
+  }
+  for (const k of r.packageJson?.kept ?? []) {
+    console.log(`  ℹ️  package.json "${k.key}": "${k.value}" is kept (${k.reason}). It is an old name: rename or remove it yourself.`);
   }
   if (r.bootstrapDocs?.status === "offer") {
     console.log(`
@@ -927,8 +1090,19 @@ function printReport(r) {
         "  more than the upgrade's own lines. Nothing in it changed meaning.",
     );
   }
+  if (r.review?.length) {
+    console.log(`\n  REVIEW — files the upgrade does not change that still name an old script or path. Fix them by hand:`);
+    for (const o of r.review.slice(0, 30)) console.log(`    ${o.file}:${o.line}  ${o.what}`);
+    if (r.review.length > 30) console.log(`    … and ${r.review.length - 30} more`);
+    console.log(`    To keep one on purpose, add "path" or "path:line" to oldNames.ignore in govkit.json.`);
+  }
+  if (r.upgradeSteps?.length) {
+    console.log(`\n  This upgrade crosses releases with their own steps. Read each before you apply:`);
+    for (const s of r.upgradeSteps) console.log(`    ${s.heading}: ${guideUrl(`docs/UPGRADING.md#${s.anchor}`, r.pluginVersion)}`);
+  }
   const outdated = r.files.filter((f) => f.status === "outdated" || f.status === "rename").map((f) => f.path);
   if (r.claudeBlock.status === "outdated") outdated.push(CLAUDE_MD);
+  if (r.packageJson?.status === "migrate" && !runnerRenamePending(r)) outdated.push(PKG_SCRIPTS);
   if (outdated.length) {
     console.log(`\n  Upgrade: /govkit-init --upgrade  (or: upgrade.mjs apply ${outdated.join(" ")})`);
     // The guide for the installed plugin's version: what this check compares against.
