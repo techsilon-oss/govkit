@@ -1,6 +1,6 @@
 # govkit — rules for working in this repo
 
-last checked 2026-11-14
+last checked 2026-12-02
 
 govkit is a Claude Code plugin that scaffolds guardrails into other repos. It runs those same guardrails on itself, in place (see DEC-003). Status, decisions and handoffs: [`docs/PROJECT-HUB.md`](docs/PROJECT-HUB.md). Open work: GitHub issues.
 
@@ -25,6 +25,8 @@ feature branch  →  PR  →  main
 - **Tests with the change.** `npm test` (`node --test "tests/*.test.mjs"`). Fixtures come from the release tags, so keep tags fetched.
 - **Scripts stay dependency-free:** Node built-ins and `git`.
 - **A changed owned template** (`skills/govkit-init/templates/{scripts,githooks,.github}/`) changes files in every consumer's repo through `/govkit-init --upgrade`. Its CHANGELOG entry must name the file; the doc-sync gate enforces this.
+- **A new owned file** goes in `OWNED` (`skills/govkit-init/upgrade.mjs`), in `govkit.json` `paths`, and in `/govkit-init`'s file table. A script that imports another owned file declares it in `requires`, so `--upgrade` never writes one without the other.
+- **Scripts reach GitHub only through `scripts/govkit-adapters.mjs`** (DEC-008): add an operation there, never a direct `gh` or API call.
 - **Name no client or consumer project** (DEC-007), in files, templates or issues. Provenance notes stay, in generic words.
 - **The release gate belongs to [release-gate-kit](https://github.com/techsilon-oss/release-gate-kit).** Fix it there, never here.
 
