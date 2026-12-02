@@ -173,7 +173,7 @@ Guide: [supabase-account](docs/modules/supabase-account.md).
 
 ### docs-kit, when the repo uses it
 
-**What you get.** If your repo has `docs-kit.json`, `/govkit-doctor` reports the docs check. `/govkit-session status` lists the notes waiting to be filed and the how-tos due for review. govkit installs nothing for it: the docs layout belongs to docs-kit.
+**What you get.** If your repo has `docs-kit.json`, `/govkit-doctor` reports whether docs-kit is installed, and its version. `/govkit-session status` lists the notes waiting to be filed and the how-tos due for review. govkit installs nothing for it: the docs layout belongs to docs-kit.
 
 **Set up.** Install [docs-kit](https://github.com/techsilon-oss/docs-kit) in the repo. govkit finds it.
 
@@ -188,10 +188,10 @@ These kits work alone. Each one solves one problem. govkit connects them when yo
 | Kit | What you get | Use it alone | With govkit |
 |---|---|---|---|
 | [govkit](https://github.com/techsilon-oss/govkit) | Guardrails for a repo: a protected branch flow, a doc-sync check, a status report, a decision register, and session rules for Claude Code. | Yes. | It is the hub. |
-| [release-gate-kit](https://github.com/techsilon-oss/release-gate-kit) | Your CI checks, run on your own machine when GitHub Actions can't run. The result is posted on the pull request. | Yes. Copy two files. | govkit installs a copy as its release-gate module. |
-| [docs-kit](https://github.com/techsilon-oss/docs-kit) | One place for every doc. A test fails when a doc is in the wrong place. Moving a doc fixes every link to it. | Yes. | govkit finds `docs-kit.json`. `/govkit-doctor` reports the docs check. `/govkit-session` lists the waiting pins and the how-tos due for review. |
+| [release-gate-kit](https://github.com/techsilon-oss/release-gate-kit) | Your CI checks, run on your own machine when GitHub Actions can't run. It can post the result on the pull request. | Yes. Copy two files. | govkit installs a copy as its release-gate module. |
+| [docs-kit](https://github.com/techsilon-oss/docs-kit) | One place for every doc. A test fails when a doc is in the wrong place. Moving a doc fixes every link to it. | Yes. | govkit finds `docs-kit.json`. `/govkit-doctor` reports whether docs-kit is installed, and its version. `/govkit-session` lists the waiting pins and the how-tos due for review. |
 | [qa-kit](https://github.com/techsilon-oss/qa-kit) | A record for each feature and its test cases. A check fails when the code, the record and the tests disagree. Pre-release. | Yes. | Not connected yet ([govkit#65](https://github.com/techsilon-oss/govkit/issues/65)). |
-| [gh-runner-kit](https://github.com/techsilon-oss/gh-runner-kit) | GitHub Actions jobs on your own machines. A job moves to a GitHub-hosted runner when yours are off. | Yes. | Not connected. It works with any repo on GitHub. |
+| [gh-runner-kit](https://github.com/techsilon-oss/gh-runner-kit) | GitHub Actions jobs on your own machines. A job moves to a GitHub-hosted runner when yours are off. | Yes. | Not connected. It works with any private repo in a GitHub organization. |
 
 **Where does a change go?**
 
@@ -258,7 +258,7 @@ All modules are on by default, except `tracker`, which you choose. `/govkit-init
 | [`versioning`](docs/modules/versioning.md) | release:bump as the release PR's last commit, release:tag after the merge, and release:status to report a release with no tag or one shipped without a bump. | release:tag pushes a v<version> tag to GitHub, when you run it. | Nothing. | on (skippable) |
 | [`supabase-account`](docs/modules/supabase-account.md) | npm run supabase runs the Supabase CLI with this repo's own token and refuses to run unless that token can see this repo's projects. A machine with several Supabase accounts can't apply a migration to the wrong one. | Nothing beyond what your Supabase commands do. The token lives in your .env, which is not committed. | Nothing. | on (skippable) |
 | [`tracker`](docs/modules/tracker.md) | Your user stories, bugs and ideas kept as GitHub issues: standard labels (type, area, launch category, status), themed milestones, one pinned decision register for what only the owners can decide, and a closing format the session uses. Optionally, a daily (or weekly) status report delivered to the team. | On GitHub: it creates the labels you are missing and one pinned issue (the decision register), each only after you say yes; with the report, one more pinned issue it comments on. It never changes or removes existing labels or pins. | Nothing for issue tracking. The status report uses about 1-2 GitHub Actions minutes a run. No key = GitHub's notification email; a mail-provider key = a designed HTML email. | opt-in |
-| [`docs-kit`](docs/modules/docs-kit.md) | /govkit-doctor says docs-kit is configured, its version, and the result of docs-kit check. /govkit-session status lists the pins waiting in docs/notes/ and the how-tos past their last_checked limit; /govkit-session close runs docs-kit check and asks whether anything from the session should be pinned. govkit builds nothing about docs layout: that is docs-kit's. | Nothing. | Nothing. docs-kit check is the repo's own docs-kit, so the session asks before running it. | detected |
+| [`docs-kit`](docs/modules/docs-kit.md) | /govkit-doctor says docs-kit is configured and its version (it never runs docs-kit check: that belongs in the repo's own tests). /govkit-session status lists the pins waiting in docs/notes/ and the how-tos past their last_checked limit; /govkit-session close runs docs-kit check and asks whether anything from the session should be pinned. govkit builds nothing about docs layout: that is docs-kit's. | Nothing. | Nothing. docs-kit check is the repo's own docs-kit, so the session asks before running it. | detected |
 <!-- modules:end -->
 
 Each module's guide (first column) has its setup, how to fix what the doctor reports, and how to undo it. The skills `/govkit-init`, `/govkit-session`, `/govkit-docsync`, `/govkit-doctor` and `/govkit-help` come from the plugin and are not copied into your repo. The `.mjs` scripts need only Node and `git`.
