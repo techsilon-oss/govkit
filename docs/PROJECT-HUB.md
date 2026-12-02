@@ -9,11 +9,11 @@ last checked 2026-12-02
 - **Stage:** live. Public on GitHub, installed from the marketplace (`claude plugin install govkit --marketplace techsilon-oss/govkit`).
 - **Released:** the latest `v*` tag; `CHANGELOG.md` has the history.
 - **Health:** `npm test`, and CI on every PR (`.github/workflows/ci.yml`). `main` is protected: a PR and green **Validate and test**, **DCO sign-off** and **Plain words** are required. `v*` tags can't be moved or deleted (ruleset).
-- **Last session:** planning only, no release. D-002 decided (DEC-008): GitHub stays the default; the code host and the tracker go behind adapters. Opened #64 to #71: adapters, kit family, AI-agent governance, audit evidence pack, product research, Azure DevOps, delivery metrics, security kit. #15 rewritten (Jira as an add-on); #60 and #63 triaged.
+- **Last session:** D-002 decided (DEC-008, #72): GitHub stays the default; the code host and the tracker go behind adapters. Opened #64 to #71. Shipped 0.14.0 (#73): #64 (adapters), #63 (session fallback), #51 (Supabase project-scoped tokens), #68 (product research). #15 rewritten (Jira as an add-on); #60 and #63 triaged.
 - **Standing setup:** govkit runs its own weekly status report on the pinned issue #41 (Mondays ~07:00 UTC, `skipQuietDays`) and tracks its work with the tracker (register #38; categories now/next/later/triage). The e2e repo `jisujit/govkit-e2e` is kept, its schedule disabled (enable, run, disable for each manual test).
-- **Now:** #51 (supabase-account rejects Supabase project-scoped tokens).
+- **Now:** nothing labelled `now` since #51 closed; the next pick is the owner's.
 - **Next, in order:** #47 (Before work / Before release steps), #48 (close: archive handoffs, record lessons), #61 (govkit default standard; a house standard adds to it), #29 (alias removal, due: the date has passed).
-- **Also next, order not set yet:** #64 (adapters; comes before #69 and #15), #65 (kit family, with #61), #66 (AI-agent governance), #67 (audit evidence pack), #68 (product research, before #66 and #67), #60 (`--upgrade` renames, with #29), #63 (session fallback without `release:status`).
+- **Also next, order not set yet:** #65 (kit family, with #61), #66 (AI-agent governance), #67 (audit evidence pack); both have the #68 findings as comments. #60 (`--upgrade` renames, with #29).
 - **Later:** #69 (Azure DevOps; needs the owner action in #38), #70 (delivery metrics), #71 (security kit). #15 and #25 are ideas.
 
 ## Key Decisions Log
@@ -78,3 +78,5 @@ last checked 2026-12-02
 - Opened #64 (adapters, no behaviour change, with a 0.13.2 upgrade test), #65 (kit family: add later, remove, upgrade), #66 (AI-agent governance, including personal access tokens), #67 (audit evidence pack), #68 (product research; Git AI first), #69 (Azure DevOps), #70 (delivery metrics), #71 (security kit).
 - Owner action in #38: create the Azure DevOps test organisation, needed for #69 only.
 - #29's date has passed: the next minor release removes the aliases, after checking that no consumer still uses them.
+- Shipped 0.14.0 (#73): #64 adapters (`scripts/govkit-adapters.mjs`, `host`/`tracker` settings, owned files can require each other in `--upgrade`, an upgrade test from 0.13.2), #63, #51 (not yet run with a real project-scoped token), #68 (`docs/research/products-2026-12.md`; findings posted on #66 and #67). Merged #72 (DEC-008).
+- Lesson: the auto-mode classifier blocks force-pushes, even to a feature branch, and pushing a release tag. Add follow-up commits instead of rewriting; the maintainer runs or approves the tag push.
