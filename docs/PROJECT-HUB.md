@@ -12,7 +12,7 @@ last checked 2026-12-02
 - **Last session:** shipped 0.15.0 to 0.18.0 (#82 update notices was the last), all tagged with Releases. All open decisions made (D-003 to D-010). 0.19.0 (#84, `/govkit-init --adopt`) is on `feat/adopt`.
 - **Standing setup:** govkit runs its own weekly status report on the pinned issue #41 (Mondays ~07:00 UTC, `skipQuietDays`) and tracks its work with the tracker (register #38; categories now/next/later/triage). The e2e repo `jisujit/govkit-e2e` is kept, its schedule disabled (enable, run, disable for each manual test).
 - **Now:** nothing labelled `now` since #51 closed; the next pick is the owner's.
-- **Next, in order:** 0.19.0 (#84 adopt, PR #85), 0.20.0 (#66 part A, PR #86, stacked on #85), 0.21.0 (#66 sensitive paths, on `feat/sensitive-paths`, stacked on #86), then Git AI notes (#66 last part), then #67 (evidence pack) with #79 (frameworks, waiting on D-011).
+- **Next, in order:** merge the stack in order: #85 (0.19.0 adopt), #86 (0.20.0 agents), #87 (0.21.0 sensitive paths), then 0.22.0 (Git AI notes, on `feat/ai-notes`; closes #66). Then #67 (evidence pack); its framework mappings (#79) wait on D-011.
 - **Also next, order not set yet:** #65 (kit family), #78 (period evidence packs), #80 (idea: a company-wide policy every repo gets, builds on #61), release-gate-kit#5 (gate result as JSON, for #67).
 - **Later:** #69 (Azure DevOps; needs the owner action in #38), #70 (delivery metrics), #71 (security kit). #15 and #25 are ideas.
 
@@ -92,3 +92,4 @@ last checked 2026-12-02
 - A repo with its own guardrails and no `govkit.json` had no path in (`--upgrade` refused, a plain init would duplicate checks). Opened #84; 0.19.0 on `feat/adopt`: `adopt.mjs plan|write`, finds equivalents by purpose, writes only `govkit.json`.
 - 0.20.0 on `feat/agents` (#66 part A): `guardrails.agents` (opt-in), deny rules checked against the committed `.claude/settings.json`, `scripts/govkit-ai.mjs` (AI commits from the trailer), advisory token listing, the `@AGENTS.md` import check. govkit runs the module on itself.
 - 0.21.0 on `feat/sensitive-paths` (#66 part 3): `scripts/govkit-sensitive.mjs` + `govkit-sensitive-paths.yml` (rules from the base branch; a failed read fails), PR operations in the adapters. govkit runs it on itself, warn-only (one maintainer can't approve their own PR).
+- 0.22.0 on `feat/ai-notes` (#66 last part): `parseNoteV3`/`withNotes` in govkit-ai.mjs (reads refs/notes/ai v3, never writes), `mergeSettings()` host op, the doctor's lost-notes warning.

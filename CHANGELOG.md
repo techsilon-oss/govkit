@@ -4,6 +4,19 @@ All notable changes to govkit. Format: [Keep a Changelog](https://keepachangelog
 
 **Files in your repo.** A plugin update does not change the files `/govkit-init` copied into a repo. When a release changes one, its entry says which; `/govkit-init --upgrade` (0.6.0+) brings them current.
 
+## [0.22.0] - 2026-12-02
+
+### Added
+- **Git AI notes are read when present** (#66, last part). In a repo that uses [Git AI](https://github.com/git-ai-project/git-ai), `scripts/govkit-ai.mjs <range>` reads each commit's note (`refs/notes/ai`, format v3) and shows its AI lines, human lines, and agent tool and model. A note's answer is reported as signal `git-ai-notes`; without one, the trailer's answer stands. A note in another format is reported, never guessed. govkit never writes notes.
+- **A warning when notes would be lost at merge.** With the agents module on, the doctor warns when this clone has Git AI notes and the host allows squash or rebase merges, which write commits without notes. Advisory.
+
+### Changed
+- `scripts/govkit-ai.mjs`: `parseNoteV3`, `withNotes`, `readNote`, `hasNotes`; the CLI shows the note's line counts.
+- `scripts/govkit-adapters.mjs`: a new host operation, `mergeSettings()` (DEC-008).
+- `scripts/govkit-doctor.mjs`: the lost-notes warning.
+
+Changed in your repo: `scripts/govkit-ai.mjs` (with the agents module on), `scripts/govkit-adapters.mjs`, `scripts/govkit-doctor.mjs`.
+
 ## [0.21.0] - 2026-12-02
 
 ### Added
