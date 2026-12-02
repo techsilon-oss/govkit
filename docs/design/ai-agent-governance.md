@@ -97,7 +97,7 @@ A map file like `scripts/source-doc-map.json`, with the same glob rules (`**` an
 - `reviewers`: logins or teams. The rule passes when at least one of them approved the PR's last commit, and that person is not the PR's author. An empty list means "any approval from someone other than the author".
 - `severity`: `gate` fails the check; `warn` comments only.
 
-Where it runs: a new job in the doc-sync workflow, `Sensitive paths`, on `pull_request` and `pull_request_review`. The doc-sync runner stays git-only; this rule needs the reviews, so it reads them through the host adapter (new operations: `prReviews(number)`, `prCommits(number)`, `prFiles(number)`). With no map file, the job prints "no rules" and passes.
+Where it runs: its own workflow, `govkit-sensitive-paths.yml`, job `Sensitive paths`, on `pull_request` and `pull_request_review`. (Built in 0.21.0 as a separate workflow, not a job in the doc-sync one: it has other triggers, and it checks out the base branch so a PR can't loosen its own rules.) The doc-sync runner stays git-only; this rule needs the reviews, so it reads them through the host adapter (new operations: `prReviews(number)`, `prCommits(number)`, `prFiles(number)`). With no map file, the job prints "no rules" and passes.
 
 Why a gate and not only CODEOWNERS: CODEOWNERS cannot depend on "an agent wrote this". A repo that wants a rule for every change can still use CODEOWNERS; `when: "any"` covers the same case in one file that the pack can read.
 
@@ -139,7 +139,7 @@ Evidence for the pack: the instruction file's path and sha256 at the tag, and wh
 | `scripts/govkit-ai.mjs` | owned template | imports `govkit-adapters.mjs`; `--upgrade` offers them together |
 | `scripts/sensitive-paths.json` | repo file, not owned | written once from an example, like `source-doc-map.json` |
 | `scripts/sensitive-paths.example.json` | template | |
-| doc-sync workflow, new job | owned template | CHANGELOG names the file (doc-sync gate) |
+| `.github/workflows/govkit-sensitive-paths.yml`, `scripts/govkit-sensitive.mjs` | owned templates | only with `agents.sensitivePaths: true`; CHANGELOG names them (doc-sync gate) |
 | `govkit-adapters.mjs` | owned template | new host operations: `prReviews`, `prCommits`, `prFiles`, `mergeSettings`, `notesRef` |
 | `npm run govkit:ai -- <range>` | script | prints the AI markers for a range; `--json` for the pack |
 | `/govkit-doctor` | skill | the checks in parts 1, 2c, 4 and 5 |

@@ -8,7 +8,9 @@ The short version is this module's note in [`module.json`](../../module.json), w
 - **Where personal tokens are used.** The doctor lists the workflows, scripts and agent config files that use or contain a personal access token, with the safer option for each.
 - **One instruction file.** In every repo, the doctor warns when `AGENTS.md` and `CLAUDE.md` both exist and `CLAUDE.md` doesn't import `AGENTS.md`.
 
-Part of [#66](https://github.com/techsilon-oss/govkit/issues/66). A later release adds the stricter PR check for sensitive paths and reads Git AI's line-level notes.
+- **Stricter review for sensitive paths** (optional). A PR check that needs a second person's approval when certain paths change, always or only when an agent helped.
+
+Part of [#66](https://github.com/techsilon-oss/govkit/issues/66). A later release reads Git AI's line-level notes.
 
 ## What it changes outside your repo
 Nothing. The doctor reads only the repo. It never reads `.claude/settings.local.json`, which is personal, and it never prints a token's value.
@@ -49,6 +51,37 @@ The names that suggest a personal token are `guardrails.agents.tokens.secretName
 
 These findings are advice. They **never fail `--ci`**. To keep one on purpose, add it to `tokens.accepted` with a reason: `{ "at": ".github/workflows/release.yml:12", "reason": "the release needs a person's token until the App is set up" }`. The doctor then shows it as accepted. Finding secrets leaked in git history is the job of your host's secret scanning.
 
+### Stricter review for sensitive paths
+Some paths need a second person, such as payments code, migrations or the CI workflows. Some need one only when an agent helped write the change. CODEOWNERS can't tell the difference, so this check can.
+
+Turn it on with `guardrails.agents.sensitivePaths: true`. `/govkit-init agents` asks, and then writes:
+- `scripts/govkit-sensitive.mjs`, the checker;
+- `.github/workflows/govkit-sensitive-paths.yml`, which runs the checker on every PR and again on every review;
+- `scripts/sensitive-paths.json`, your rules. It's written once from `sensitive-paths.example.json`, and after that it's yours: `--upgrade` never touches it.
+
+```json
+{ "rules": [
+  { "id": "billing", "paths": ["src/billing/**"], "when": "ai", "reviewers": ["a-login", "my-org/payments"], "severity": "gate" },
+  { "id": "migrations", "paths": ["db/migrations/**"], "when": "any", "reviewers": [], "severity": "gate" }
+] }
+```
+
+| Key | Meaning |
+|---|---|
+| `paths` | globs, as in `source-doc-map.json`: `**` matches any path, `*` matches within one folder |
+| `when` | `ai`: only when a commit in the PR is AI-assisted (the trailer above). `any`: always |
+| `reviewers` | logins or `org/team`. The rule passes when one of them approved the PR's **last commit**, and isn't its author. Empty: anyone but the author |
+| `severity` | `gate` fails the check. `warn` only reports |
+
+How it decides:
+- A rename counts both paths.
+- Each reviewer's latest decision counts. A later "changes requested" cancels their approval, and an approval of an older commit doesn't count.
+- **The rules and the checker come from the base branch, never from the PR**, so a PR can't loosen its own rules. A change to the rules applies once it's merged. Keep a rule for the rules file and the workflow; the example has one.
+- **If GitHub can't be read, the check fails.** A list that wasn't read might hide a matching file or a missing review.
+- The workflow's own token can't read team membership. A team in `reviewers` is then reported as "couldn't check" and doesn't count. List logins instead, or run the check with a GitHub App token that can read members.
+
+To make the check required, add **Sensitive paths** to the branch's protection rules.
+
 ## Fix a finding
 
 ### "agents — not decided (opt-in)"
@@ -63,8 +96,14 @@ The file your agents read doesn't exist. Create it, or point `instructionFile` a
 ### "AGENTS.md and CLAUDE.md both exist, and CLAUDE.md doesn't import AGENTS.md"
 Add a line with only `@AGENTS.md` to `CLAUDE.md`.
 
+### "missing scripts/sensitive-paths.json" (or the checker, or its workflow)
+`sensitivePaths` is on, but a file it needs isn't there. Run `/govkit-init --upgrade` for the checker and the workflow. Copy `sensitive-paths.example.json` from govkit's templates for the rules. Or set `sensitivePaths` to `false`.
+
+### The "Sensitive paths" check fails on a PR
+Its summary names the rule, the files, and whose approval is missing. Ask one of them to approve the PR's last commit; the check runs again on the review. A new commit after the approval needs a new approval.
+
 ### A token finding
 Follow the arrow line: it names the safer option. If you keep it, add it to `tokens.accepted` with a reason.
 
 ## Undo
-Set `guardrails.agents.enabled` to `false` with a `skippedReason` in `govkit.json`, and delete `scripts/govkit-ai.mjs`.
+Set `guardrails.agents.enabled` to `false` with a `skippedReason` in `govkit.json`, and delete `scripts/govkit-ai.mjs`. For the sensitive-path check only: set `sensitivePaths` to `false`, delete `scripts/govkit-sensitive.mjs`, `scripts/sensitive-paths.json` and the workflow, and remove the check from branch protection.

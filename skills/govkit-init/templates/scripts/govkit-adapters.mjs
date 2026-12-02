@@ -272,6 +272,57 @@ export function githubReportSource({ api, repo, onFail = () => {} }) {
   };
 }
 
+/**
+ * A pull request's facts, for the sensitive-path check (0.21.0, #66). Reads only.
+ *
+ *   pr(number)                    { author, headSha, base } | null
+ *   prFiles(number)               [path]                       (renames: both paths)
+ *   prCommits(number)             [{ sha, message }]
+ *   prReviews(number)             [{ login, state, commitId }] oldest first
+ *   teamMember(org, slug, login)  true | false | null (null: this token can't read team membership)
+ *
+ * A list that can't be read is reported through onFail and comes back short: the check treats a
+ * missing approval as not given, so a failed read can only fail the check, never pass it.
+ */
+export function githubPrSource({ api, repo, onFail = () => {} }) {
+  const list = (path, what) => paginate(api, path, onFail, what);
+  return {
+    name: "github",
+    async pr(number) {
+      const r = await api(`repos/${repo}/pulls/${number}`);
+      if (!r.ok || !r.data) {
+        onFail(`pull request #${number}`, r);
+        return null;
+      }
+      return { author: r.data.user?.login ?? null, headSha: r.data.head?.sha ?? null, base: r.data.base?.ref ?? null };
+    },
+    async prFiles(number) {
+      const files = await list(`repos/${repo}/pulls/${number}/files?per_page=100`, `files of #${number}`);
+      return files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean));
+    },
+    async prCommits(number) {
+      const commits = await list(`repos/${repo}/pulls/${number}/commits?per_page=100`, `commits of #${number}`);
+      return commits.map((c) => ({ sha: c.sha, message: c.commit?.message ?? "" }));
+    },
+    async prReviews(number) {
+      const reviews = await list(`repos/${repo}/pulls/${number}/reviews?per_page=100`, `reviews of #${number}`);
+      return reviews.map((r) => ({ login: r.user?.login ?? null, state: r.state, commitId: r.commit_id ?? null }));
+    },
+    async teamMember(org, slug, login) {
+      const r = await api(`orgs/${org}/teams/${slug}/memberships/${login}`);
+      // GitHub answers 404 both for "not a member" and for "this token can't see the team" (the
+      // workflow's own GITHUB_TOKEN can't read teams), so anything but 200 means "can't tell".
+      return r.ok ? r.data?.state === "active" : null;
+    },
+  };
+}
+
+/** The pull-request source for the configured host. Throws, in plain words, for one not built yet. */
+export function prSource(cfg, deps) {
+  if (cfg.host === "github") return githubPrSource(deps);
+  throw new Error(describeProblem({ setting: "host", value: cfg.host, kind: SETTINGS.host.known.includes(cfg.host) ? "not-built" : "unknown" }));
+}
+
 /** The report's source for the configured tracker. Throws, in plain words, for one not built yet. */
 export function reportSource(cfg, deps) {
   if (cfg.tracker === "github") return githubReportSource(deps);

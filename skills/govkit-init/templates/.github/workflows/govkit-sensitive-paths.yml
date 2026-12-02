@@ -1,0 +1,55 @@
+name: govkit-sensitive-paths
+# Stricter review for sensitive paths (govkit 0.21.0, #66). Rules: scripts/sensitive-paths.json.
+# Runner: scripts/govkit-sensitive.mjs (dependency-free Node). Guide: docs/modules/agents.md in govkit.
+#
+# It runs again when a review is submitted or dismissed, so an approval turns the check green.
+# The rules and the checker come from the BASE branch, never from the PR: a PR can't loosen its
+# own rules. A change to the rules takes effect once it is merged.
+# To require it, add the "Sensitive paths" check to the branch's protection rules.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  sensitive-paths:
+    name: Sensitive paths
+    runs-on: ubuntu-latest
+    steps:
+      # The base branch's files, not the PR's (see above).
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Check the sensitive-path rules
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # The runner is scripts/govkit-sensitive.mjs unless govkit.json `paths` puts it elsewhere.
+          RUNNER=$(node -e 'let p; try { p = require("./govkit.json").paths?.["scripts/govkit-sensitive.mjs"] } catch {} process.stdout.write(p || "scripts/govkit-sensitive.mjs")')
+          # The PR that adds the check: the base branch doesn't have it yet.
+          if [ ! -f "$RUNNER" ]; then
+            echo "Sensitive paths: $RUNNER isn't on the base branch yet; the check starts once it's merged." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          set +e
+          node "$RUNNER" check --pr "$PR" | tee /tmp/sensitive-paths.txt
+          code=${PIPESTATUS[0]}
+          {
+            echo "### Sensitive paths"
+            echo '```'
+            cat /tmp/sensitive-paths.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $code

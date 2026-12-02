@@ -56,7 +56,20 @@ export function aiMarkers(range, list = DEFAULT_TRAILERS, cwd = process.cwd()) {
     });
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+/**
+ * The same test on a commit message, for a commit read from the host instead of git (the
+ * sensitive-path check, 0.21.0). Trailer lines only: `Co-authored-by: value`, key in any case.
+ */
+export function isAiMessage(message, list = DEFAULT_TRAILERS) {
+  const needles = list.map((m) => m.toLowerCase());
+  return String(message ?? "")
+    .split("\n")
+    .map((l) => /^co-authored-by:\s*(.+)$/i.exec(l.trim())?.[1])
+    .filter(Boolean)
+    .some((v) => needles.some((n) => v.toLowerCase().includes(n)));
+}
+
+const isMain =process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const args = process.argv.slice(2);
   const range = args.find((a) => !a.startsWith("--"));

@@ -1,0 +1,9 @@
+{
+  "$comment": "Stricter review for sensitive paths (govkit, docs/modules/agents.md). Copy to scripts/sensitive-paths.json and edit. when: \"ai\" (only when a commit is AI-assisted) or \"any\". reviewers: logins, or org/team (a team needs a token that can read teams; the workflow's own token can't). Empty: anyone but the author. severity: \"gate\" fails the check, \"warn\" reports. Keep a rule for this file and the workflow, so a change to the rules is reviewed too.",
+  "rules": [
+    { "id": "review-rules", "paths": ["scripts/sensitive-paths.json", ".github/workflows/govkit-sensitive-paths.yml"], "when": "any", "reviewers": [], "severity": "gate" },
+    { "id": "workflows", "paths": [".github/workflows/**"], "when": "ai", "reviewers": [], "severity": "gate" },
+    { "id": "migrations", "paths": ["db/migrations/**", "supabase/migrations/**"], "when": "any", "reviewers": [], "severity": "gate" },
+    { "id": "auth", "paths": ["src/**/auth/**"], "when": "ai", "reviewers": [], "severity": "warn" }
+  ]
+}
