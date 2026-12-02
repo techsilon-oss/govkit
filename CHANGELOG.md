@@ -14,8 +14,9 @@ All notable changes to govkit. Format: [Keep a Changelog](https://keepachangelog
 
 ### Fixed
 - **`/govkit-session` in a repo with no `release:status` script** (#63): instead of npm's `Missing script`, it says whether `versioning` was turned off on purpose or isn't installed, and answers the version and tag question with `git`. The same at close (`release:tag`) and in the merge flow (`release:bump`).
+- **`npm run supabase:whoami` accepts project-scoped Supabase tokens** (#51), the kind Supabase recommends. It reads each project in `supabase/projects.json` by its ref instead of listing the whole account, which a project-scoped token may not do (HTTP 403). A token for another account still fails, with the same message. A project in another organization than `projects.json` names gets a warning line. On Windows, Node 24 no longer prints a libuv assertion after an error.
 
-Changed in your repo: **new** `scripts/govkit-adapters.mjs`; `scripts/docs-sync-check.mjs` and `scripts/daily-report/report.mjs` (they read through the adapters; same output); `scripts/govkit-doctor.mjs` (the host and tracker check). Upgrade `scripts/govkit-adapters.mjs` together with the scripts that import it: `--upgrade` offers them together.
+Changed in your repo: **new** `scripts/govkit-adapters.mjs`; `scripts/docs-sync-check.mjs` and `scripts/daily-report/report.mjs` (they read through the adapters; same output); `scripts/govkit-doctor.mjs` (the host and tracker check); `scripts/supabase.mjs` (the account check). Upgrade `scripts/govkit-adapters.mjs` together with the scripts that import it: `--upgrade` offers them together.
 
 ## [0.13.2] - 2026-11-14
 
