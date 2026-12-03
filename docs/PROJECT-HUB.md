@@ -9,10 +9,10 @@ last checked 2026-12-02
 - **Stage:** live. Public on GitHub, installed from the marketplace (`claude plugin install govkit --marketplace techsilon-oss/govkit`).
 - **Released:** the latest `v*` tag; `CHANGELOG.md` has the history.
 - **Health:** `npm test`, and CI on every PR (`.github/workflows/ci.yml`). `main` is protected: a PR and green **Validate and test**, **DCO sign-off** and **Plain words** are required. `v*` tags can't be moved or deleted (ruleset).
-- **Last session:** shipped 0.19.0 to 0.23.0 (#84 adopt, #66 agents in three parts, #67 part 1 evidence pack), all tagged with Releases. D-011 decided (#79: US government sources first). 0.24.0 (#67 part 2) is on `feat/evidence-pack-2`.
+- **Last session:** shipped 0.19.0 to 0.24.0 (#84 adopt, #66 agents in three parts, #67 evidence pack parts 1 and 2), all tagged with Releases. D-011 decided (#79: US government sources first). Nothing is waiting on a branch.
 - **Standing setup:** govkit runs its own weekly status report on the pinned issue #41 (Mondays ~07:00 UTC, `skipQuietDays`) and tracks its work with the tracker (register #38; categories now/next/later/triage). The e2e repo `jisujit/govkit-e2e` is kept, its schedule disabled (enable, run, disable for each manual test).
 - **Now:** nothing labelled `now` since #51 closed; the next pick is the owner's.
-- **Next, in order:** merge 0.24.0 (#67 part 2: E2, E3, E11, E13, E14, E15). Then #78 (period evidence packs), then release-gate-kit#5 (gate result as JSON, for #67).
+- **Next, in order:** #78 (period evidence packs: one pack per quarter, built from the release packs, plus unreleased commits), then release-gate-kit#5 (gate result as JSON, for #67).
 - **Also next, order not set yet:** #65 (kit family), #80 (idea: a company-wide policy every repo gets, builds on #61), #90 (idea: agent insights).
 - **Later:** #69 (Azure DevOps; needs the owner action in #38), #70 (delivery metrics), #71 (security kit). #15 and #25 are ideas.
 
@@ -97,3 +97,4 @@ last checked 2026-12-02
 - 0.23.0 on `feat/evidence-pack` (#67 part 1): `scripts/govkit-evidence.mjs` and `scripts/evidence-controls.json` (NIST CSF 2.0, FFIEC, NCUA 748 only), `githubEvidenceSource` in the adapters, `evidence-pack` opt-in module. govkit runs it on itself. Found: this clone has real Git AI notes (git-ai is installed; also on origin), so the lost-notes warning in govkit's own doctor is correct.
 - Merged and tagged 0.23.0 (#89). Git AI notes had been pushed to origin with a personal address in them: the remote `refs/notes/ai` was deleted, Git AI's author address set to a noreply one, and the local notes backed up and removed. Opened #90 (agent insights, an idea for later).
 - 0.24.0 on `feat/evidence-pack-2` (#67 part 2): tag and branch protection (E2, E3), sensitive-path results (E11, rules at the tag), decisions from the hub and closed `needs-decision` issues (E13), the release's own doctor run with the new `--json` on a temporary worktree of the tag (E14, E15). New mapping rows reuse IDs already checked for 0.23.0. A tag made before 0.24.0 shows E14/E15 as couldn't read.
+- Merged and tagged 0.24.0 (#91). govkit's own pack for v0.24.0 read everything; its one exception is the expected one (no independent approval: one maintainer). Commented on #67: parts left are #78 and E16 with #71.
