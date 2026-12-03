@@ -1,6 +1,6 @@
 {
   "$comment": "govkit guardrail manifest. Written by /govkit-init, read by /govkit-doctor and /govkit config. This file is the DECLARED state; the doctor compares it against what is actually on disk and reports the difference. A guardrail you deliberately do not want is recorded here with enabled:false and a reason — so a missing guardrail is always either a recorded decision or a finding, never an accident.",
-  "govkitVersion": "0.23.0",
+  "govkitVersion": "0.24.0",
   "project": {
     "name": "govkit",
     "deployTarget": "none (users install the plugin from GitHub)",
@@ -24,64 +24,64 @@
   "files": {
     "$comment": "Written by /govkit-init and /govkit-init --upgrade, never by hand: for each file govkit owns, the release that wrote it and the sha256 of what it wrote (LF line endings). A file whose hash no longer matches was edited locally, and the upgrade will not replace it without an explicit yes.",
     "scripts/docs-sync-check.mjs": {
-      "version": "0.23.0",
+      "version": "0.24.0",
       "sha256": "2327986eb413c9a5cfd1de0135389e1f6788520b3cb9a0c919dbd8be21f4504e"
     },
     "scripts/govkit-doctor.mjs": {
-      "version": "0.23.0",
-      "sha256": "920a516bec8339b4f0be2e0fe88727fc58b35474fecfbaec8e8c901691bdf1ca"
+      "version": "0.24.0",
+      "sha256": "91252470be84df95ff9f8db08a0b93f94eb0c3f0a0ab57197147d5a2321cd8dc"
     },
     ".githooks/pre-push": {
-      "version": "0.23.0",
+      "version": "0.24.0",
       "sha256": "cff9f96c7973b453b68557f8591a7524a9ef6d4ed0c4c43b59eda5999f22cbb6"
     },
     ".githooks/install-hooks.sh": {
-      "version": "0.23.0",
+      "version": "0.24.0",
       "sha256": "805082669618d992e8e6cdb23fac7864a34a78d0239f16cc0ce70a3f6ea62f86"
     },
     "scripts/govkit-docsync.mjs": {
-      "version": "0.23.0",
+      "version": "0.24.0",
       "sha256": "a3b82f2d1abf1533cc2883900ea2adc6de898b3897e272e538bb21438f7bf43c"
     },
     ".github/workflows/govkit-docsync.yml": {
-      "version": "0.23.0",
+      "version": "0.24.0",
       "sha256": "d7ca88b25121cb55e96ba25ba1ae526efd607b3db20c5a0ae182ae5a46adac8a"
     },
     "scripts/daily-report/report.mjs": {
-      "version": "0.23.0",
+      "version": "0.24.0",
       "sha256": "92802fbd6656df4500ee76dbe62fd01a23da787f96fcdc4873f5bdd14eacdb68"
     },
     ".github/workflows/govkit-daily-report.yml": {
-      "version": "0.23.0",
+      "version": "0.24.0",
       "sha256": "0ad2f2dd9fad8fc6ae0b5241a66cd91353b5b5a2def11e41051b0d8a1163376a"
     },
     "scripts/govkit-adapters.mjs": {
-      "version": "0.23.0",
-      "sha256": "221da433279584f0afe00101c5bb59624eec040ac05444b642a584231a938015"
+      "version": "0.24.0",
+      "sha256": "c42ebf82130bb225b03c9fa86d424b50899b507230818b08fba539ad4ed896be"
     },
     "docs/STANDARDS.md": {
-      "version": "0.23.0",
+      "version": "0.24.0",
       "sha256": "e9c8a1c035cafe03facea23e0e45f7af0422bb4d5c814ed9b5edc00131a14a83"
     },
     "scripts/govkit-ai.mjs": {
-      "version": "0.23.0",
+      "version": "0.24.0",
       "sha256": "23def2c336771e49c6c6a7ba4e783bee47b31dde9f5f8f18bef948139379cf60"
     },
     "scripts/govkit-sensitive.mjs": {
-      "version": "0.23.0",
+      "version": "0.24.0",
       "sha256": "efc82a3ae707def9b17701f9ac28daeb7638f1fe24c53f831b9ab0400592743f"
     },
     ".github/workflows/govkit-sensitive-paths.yml": {
-      "version": "0.23.0",
+      "version": "0.24.0",
       "sha256": "896afbb24f0c484709857f7424ed78231ac9d909fbd6763af887130f71770c0e"
     },
     "scripts/govkit-evidence.mjs": {
-      "version": "0.23.0",
-      "sha256": "93b0cb184ef12eb52d889ab6b454dded12331265b65b06c90decb2283d532a15"
+      "version": "0.24.0",
+      "sha256": "b9f51e3e74a7125b6da99e74bcc0b10c396ea4704a20c11c4fd7e84276be2afd"
     },
     "scripts/evidence-controls.json": {
-      "version": "0.23.0",
-      "sha256": "bd482c2b8a596902b89b293a0a68ea93dfd91b91b0d9e7773bccedee9a16625f"
+      "version": "0.24.0",
+      "sha256": "c6829fecb5e3235e1afc5f93b5deef28e3dbac9e1810660bd9ab895f52a9bde5"
     }
   },
   "upstreams": {
