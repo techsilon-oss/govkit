@@ -27,6 +27,10 @@
  *   node scripts/govkit-doctor.mjs           # report; exit 0 always
  *   node scripts/govkit-doctor.mjs --ci      # exit 1 if anything is MISSING
  *   node scripts/govkit-doctor.mjs config    # print the manifest as a readable table
+ *   node scripts/govkit-doctor.mjs --json    # the result as JSON (0.24.0): the evidence pack reads it
+ *
+ * --json prints one object and nothing else, and never reads the network: { schema, govkitVersion,
+ * ok, skipped: [{ name, reason }], missing: [{ name, items }], undecided, oldNames, agents }.
  */
 
 import { execFileSync } from "node:child_process";
@@ -36,6 +40,10 @@ import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const MANIFEST = "govkit.json";
+const JSON_OUT = process.argv.includes("--json");
+const print = console.log.bind(console);
+// --json: the report's lines are not printed; one JSON object is, at the end.
+if (JSON_OUT) console.log = () => {};
 
 /**
  * Why a govkit.json `paths` value may not be used, or null if it may. Values are confined to the
@@ -69,6 +77,7 @@ const read = (p) => {
 const manifest = read(MANIFEST);
 
 if (!manifest) {
+  if (JSON_OUT) print(JSON.stringify({ schema: "govkit-doctor/1", error: `no ${MANIFEST}` }));
   console.log(`
 ❌ No ${MANIFEST} found.
 
@@ -288,7 +297,7 @@ if (adapterSettings && (manifest.host !== undefined || manifest.tracker !== unde
 // Git AI notes lost at merge (0.22.0, #66): a squash or rebase merge on the host writes new commits
 // without notes, unless Git AI's CI step rewrites them. Advisory; asked only with the agents module
 // on and refs/notes/ai present here. An unknown answer (no gh, no sign-in) says nothing.
-if (manifest.guardrails?.agents?.enabled === true && adapterSettings) {
+if (manifest.guardrails?.agents?.enabled === true && adapterSettings && !JSON_OUT) {
   let notes = false;
   try {
     execFileSync("git", ["rev-parse", "--verify", "-q", "refs/notes/ai"], { stdio: "ignore" });
@@ -387,7 +396,16 @@ if (existsSync("AGENTS.md") && existsSync("CLAUDE.md") && !/^\s*@AGENTS\.md\s*$/
 }
 
 const agents = manifest.guardrails?.agents;
+const agentsReport = { enabled: agents?.enabled ?? null, instructionFile: null, tokens: [] };
 if (agents?.enabled === true) {
+  const file = typeof agents.instructionFile === "string" && agents.instructionFile ? agents.instructionFile : "CLAUDE.md";
+  const text = existsSync(file) ? readFileSync(file, "utf-8") : null;
+  agentsReport.instructionFile = {
+    path: file,
+    sha256: text === null ? null : createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex"),
+    importsAgentsMd: text === null ? null : /^\s*@AGENTS\.md\s*$/m.test(text),
+  };
+  agentsReport.deny = { declared: Array.isArray(agents.deny) ? agents.deny : [], set: read(".claude/settings.json")?.permissions?.deny ?? [] };
   const names = (agents.tokens?.secretNames ?? ["PAT", "PERSONAL", "GH_TOKEN", "GITHUB_PAT"]).map((n) => String(n).toUpperCase());
   // Whole parts of the name: "PAT" matches GH_PAT and PAT_RELEASE, never DEPLOY_PATH. A name with
   // an underscore (GH_TOKEN) matches as a run of parts.
@@ -430,6 +448,7 @@ if (agents?.enabled === true) {
       if (personal(m[1])) add("package.json", 0, `script "${key}" reads ${m[1]}, which looks like a personal token`, "use a short-lived sign-in or a GitHub App token");
     }
   }
+  agentsReport.tokens = findings.map((x) => ({ file: x.file, line: x.line || null, what: x.what, accepted: x.ok ? x.ok.reason ?? "(no reason)" : null }));
   const open = findings.filter((x) => !x.ok);
   const kept = findings.filter((x) => x.ok);
   if (findings.length) {
@@ -613,4 +632,19 @@ if (oldNames.length) {
   if (broken.length) console.log(`  ❌ ${broken.length} of them would run a name that no longer exists: --ci fails on these.\n`);
 }
 
+if (JSON_OUT) {
+  print(
+    JSON.stringify({
+      schema: "govkit-doctor/1",
+      govkitVersion: manifest.govkitVersion ?? null,
+      doctorRelease: DOCTOR_RELEASE ?? null,
+      ok,
+      skipped: skipped.map(([name, reason]) => ({ name, reason })),
+      missing: missing.map(([name, items]) => ({ name, items })),
+      undecided,
+      oldNames: oldNames.map((o) => ({ file: o.file, line: o.line, what: o.what, breaks: runs(o) })),
+      agents: agentsReport,
+    }),
+  );
+}
 process.exit(process.argv.includes("--ci") && (missing.length > 0 || broken.length > 0) ? 1 : 0);

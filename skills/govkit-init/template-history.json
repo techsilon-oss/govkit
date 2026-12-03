@@ -341,7 +341,7 @@
       ]
     },
     {
-      "sha256": "920a516bec8339b4f0be2e0fe88727fc58b35474fecfbaec8e8c901691bdf1ca",
+      "sha256": "91252470be84df95ff9f8db08a0b93f94eb0c3f0a0ab57197147d5a2321cd8dc",
       "versions": [
         "0.23.0"
       ]
@@ -687,7 +687,7 @@
       ]
     },
     {
-      "sha256": "221da433279584f0afe00101c5bb59624eec040ac05444b642a584231a938015",
+      "sha256": "c42ebf82130bb225b03c9fa86d424b50899b507230818b08fba539ad4ed896be",
       "versions": [
         "0.23.0"
       ]
@@ -750,7 +750,7 @@
   ],
   "scripts/govkit-evidence.mjs": [
     {
-      "sha256": "93b0cb184ef12eb52d889ab6b454dded12331265b65b06c90decb2283d532a15",
+      "sha256": "b9f51e3e74a7125b6da99e74bcc0b10c396ea4704a20c11c4fd7e84276be2afd",
       "versions": [
         "0.23.0"
       ]
@@ -758,7 +758,7 @@
   ],
   "scripts/evidence-controls.json": [
     {
-      "sha256": "bd482c2b8a596902b89b293a0a68ea93dfd91b91b0d9e7773bccedee9a16625f",
+      "sha256": "c6829fecb5e3235e1afc5f93b5deef28e3dbac9e1810660bd9ab895f52a9bde5",
       "versions": [
         "0.23.0"
       ]

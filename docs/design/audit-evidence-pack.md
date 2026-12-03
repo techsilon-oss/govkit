@@ -1,6 +1,6 @@
 # Design note: audit evidence pack (#67)
 
-Status: decided (D-007 to D-011 in #38). Part 1 shipped in 0.23.0: E1, E4 to E10, E12, exceptions, JSON and Markdown, and the control mapping. Written 2026-12-02 against govkit 0.14.0 (pinned).
+Status: decided (D-007 to D-011 in #38). Part 1 shipped in 0.23.0: E1, E4 to E10, E12, exceptions, JSON and Markdown, and the control mapping. Part 2 in 0.24.0: E2, E3, E11, E13, E14, E15 and the doctor's `--json`. Next: period packs (#78), then E16 with the security kit (#71). Written 2026-12-02 against govkit 0.14.0 (pinned).
 
 **Changed by D-011:** the shipped mapping cites NIST CSF 2.0, the FFIEC IT Handbook and NCUA 12 CFR 748, not the SOC 2 and ISO table below. SOC 2, ISO/IEC 27001 and PCI DSS wait for a lawyer's answer on their terms; the CRI Profile is not shipped. The table below stays as the research record.
 Inputs: #67 and its research comment, #66 (see `design-66-ai-agent-governance.md`), #65, #71, `docs/research/products-2026-12.md`, DEC-002 to DEC-008, `scripts/release-gate.ts`, `scripts/govkit-docsync.mjs`, `scripts/govkit-adapters.mjs`.

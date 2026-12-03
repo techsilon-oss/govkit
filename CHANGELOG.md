@@ -4,6 +4,29 @@ All notable changes to govkit. Format: [Keep a Changelog](https://keepachangelog
 
 **Files in your repo.** A plugin update does not change the files `/govkit-init` copied into a repo. When a release changes one, its entry says which; `/govkit-init --upgrade` (0.6.0+) brings them current.
 
+## [0.24.0] - 2026-12-02
+
+### Added
+- **The evidence pack covers more of what an auditor asks** (#67, second part). Each release's pack now also shows:
+  - **whether release tags can be moved or deleted** (E2): the active rules that cover `v*` tags and what each blocks;
+  - **how the release branch is protected** (E3): a pull request required, the approvals needed, the required checks, force pushes and deletion blocked, admins included. Details only an admin can read show as unknown, never as off;
+  - **sensitive-path reviews** (E11): with `scripts/sensitive-paths.json` at the tag, each rule that applied to a pull request, who it needed and who approved. It uses `scripts/govkit-sensitive.mjs`, so it's there when the agents module's sensitive-path option is on;
+  - **decisions recorded** (E13): `DEC-###` entries added or changed in `docs/PROJECT-HUB.md` between the two tags, and, with the tracker module on, the `needs-decision` issues closed in that time;
+  - **govkit's checks on the released code** (E14, E15): the doctor of that release, run on a temporary copy of the tag. Which guardrails were on, skipped or missing; the agents' instruction file and declared limits; where personal tokens were used. `--no-doctor` leaves this out.
+  - New exceptions: release tags that can be moved, a release branch with no protection or no pull-request rule, a sensitive path changed without the approval its gate rule needs, a guardrail missing at the tag, a personal token in use.
+  - Each new item maps to controls already in the default mapping, with IDs checked for 0.23.0. No new framework.
+- **`govkit-doctor.mjs --json`** prints the result as one JSON object: the ok, skipped, missing and undecided lists, old names, and the agents module's instruction file, limits and token findings. It never reads the network. The evidence pack reads it.
+
+### Changed
+- `scripts/govkit-adapters.mjs`: read-only evidence operations `tagRules`, `branchRules`, `prFiles`, `prCommits`, `teamMember`, `closedIssues`, and `refMatches()` (DEC-008).
+- `scripts/govkit-evidence.mjs`: the items above; the limits a pack states now cover protection settings, private repos' plans, and a tag made before 0.24.0.
+- `scripts/evidence-controls.json`: rows for E2, E3, E11, E13, E14 and E15.
+- `scripts/govkit-doctor.mjs`: `--json`.
+
+Changed in your repo: `scripts/govkit-adapters.mjs`, `scripts/govkit-doctor.mjs`. With the evidence-pack module on: `scripts/govkit-evidence.mjs`, `scripts/evidence-controls.json`.
+
+**A tag made before this release** has a doctor that can't report as JSON, so its pack lists govkit's checks on the released code as couldn't read. Packs for releases tagged after `/govkit-init --upgrade` include them.
+
 ## [0.23.0] - 2026-12-02
 
 ### Added
