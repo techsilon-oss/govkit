@@ -1,7 +1,7 @@
 ---
 name: govkit-doctor
 description: Report which govkit guardrails a project actually has, versus which it declares. Also `/govkit-doctor config` to show the current guardrail configuration. Use when adopting govkit into an existing repo, after upgrading govkit, or when a repo "has the standard" but keeps drifting.
-argument-hint: "[config] [--ci]"
+argument-hint: "[config] [--ci] [--json]"
 allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/templates/scripts/govkit-doctor.mjs" *) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/upgrade.mjs" check*) Bash(git config --get *) Bash(gh repo view *) Read Glob
 ---
 
@@ -21,6 +21,7 @@ That is not hypothetical. It is why this skill exists: a repo took "govkit is th
 node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/templates/scripts/govkit-doctor.mjs"          # report
 node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/templates/scripts/govkit-doctor.mjs" --ci     # exit 1 if any declared guardrail is missing
 node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/templates/scripts/govkit-doctor.mjs" config   # show the current configuration
+node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/templates/scripts/govkit-doctor.mjs" --json   # the result as JSON, for scripts (the evidence pack reads it)
 ```
 
 Run it **exactly** in that form, from the repo root.

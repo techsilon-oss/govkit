@@ -340,6 +340,11 @@ export function githubPrSource({ api, repo, onFail = () => {} }) {
  *   checkRuns(sha)          [{ name, status, conclusion }] | null
  *   requiredChecks(branch)  { protected, names: [name] } | null   (the setting now, not at each merge)
  *   prComments(number)      [{ login, body, createdAt }]
+ *   tagRules()              { state: "on"|"off", rules: [{ name, blocks, bypass }] } | null   (0.24.0)
+ *   branchRules(branch)     { protected, names, prRequired, approvals, adminsIncluded, forcePushBlocked,
+ *                             deletionBlocked, enforced, detailsRead } | null; null fields are unknown
+ *   prFiles, prCommits, teamMember   as in githubPrSource (the sensitive-path results)
+ *   closedIssues({ label, since, until })  [{ number, title, url, closedAt }] | null
  *
  * null and a short list mean "couldn't read": each is also reported through onFail, so the pack
  * lists it as unknown, never as a pass.
@@ -411,7 +416,97 @@ export function githubEvidenceSource({ api, repo, onFail = () => {} }) {
       const comments = await list(`repos/${repo}/issues/${number}/comments?per_page=100`, `comments on #${number}`);
       return comments.map((c) => ({ login: c.user?.login ?? null, body: c.body ?? "", createdAt: c.created_at ?? null }));
     },
+    async tagRules(sample = "refs/tags/v1.0.0") {
+      // Active tag rulesets whose include patterns cover a release tag, and what each one blocks.
+      let failed = false;
+      const sets = await paginate(api, `repos/${repo}/rulesets?targets=tag&includes_parents=true&per_page=100`, (w, r) => ((failed = true), onFail(w, r)), "tag rulesets");
+      if (failed) return null;
+      const rules = [];
+      for (const s of sets.filter((x) => x.target === "tag" && x.enforcement === "active")) {
+        const d = await one(`repos/${repo}/rulesets/${s.id}`, `tag ruleset ${s.name ?? s.id}`);
+        if (!d) return null;
+        const inc = d.conditions?.ref_name?.include ?? [];
+        const exc = d.conditions?.ref_name?.exclude ?? [];
+        if (!refMatches(inc, sample) || refMatches(exc, sample)) continue;
+        rules.push({ name: d.name ?? s.name ?? String(s.id), blocks: (d.rules ?? []).map((r) => r.type).filter((t) => ["update", "deletion", "non_fast_forward"].includes(t)), bypass: (d.bypass_actors ?? []).length });
+      }
+      const blocks = new Set(rules.flatMap((r) => r.blocks));
+      return { state: blocks.has("deletion") && (blocks.has("update") || blocks.has("non_fast_forward")) ? "on" : "off", rules };
+    },
+    async branchRules(branch) {
+      // Branch protection and rulesets together. The classic protection's details need admin
+      // access; without it those fields are null (unknown), never false.
+      const b = await one(`repos/${repo}/branches/${encodeURIComponent(branch)}`, `protection of ${branch}`);
+      if (!b) return null;
+      const rr = await api(`repos/${repo}/rules/branches/${encodeURIComponent(branch)}?per_page=100`);
+      if (!rr.ok || !Array.isArray(rr.data)) {
+        onFail(`rulesets of ${branch}`, rr);
+        return null;
+      }
+      const meta = await api(`repos/${repo}`);
+      const p = b.protected ? await api(`repos/${repo}/branches/${encodeURIComponent(branch)}/protection`) : null;
+      const cp = p?.ok ? p.data : null;
+      const names = new Set([...(b.protection?.required_status_checks?.contexts ?? []), ...(cp?.required_status_checks?.contexts ?? [])]);
+      let prRequired = cp ? Boolean(cp.required_pull_request_reviews) : null;
+      let approvals = cp ? (cp.required_pull_request_reviews?.required_approving_review_count ?? 0) : null;
+      let forcePushBlocked = cp ? !cp.allow_force_pushes?.enabled : null;
+      let deletionBlocked = cp ? !cp.allow_deletions?.enabled : null;
+      for (const r of rr.data) {
+        if (r.type === "required_status_checks") for (const c of r.parameters?.required_status_checks ?? []) names.add(c.context);
+        if (r.type === "pull_request") {
+          prRequired = true;
+          approvals = Math.max(approvals ?? 0, r.parameters?.required_approving_review_count ?? 0);
+        }
+        if (r.type === "non_fast_forward") forcePushBlocked = true;
+        if (r.type === "deletion") deletionBlocked = true;
+      }
+      const isProtected = Boolean(b.protected) || rr.data.length > 0;
+      if (!isProtected) [prRequired, forcePushBlocked, deletionBlocked, approvals] = [false, false, false, 0];
+      return {
+        protected: isProtected,
+        names: [...names],
+        prRequired,
+        approvals,
+        adminsIncluded: cp ? Boolean(cp.enforce_admins?.enabled) : null,
+        forcePushBlocked,
+        deletionBlocked,
+        // GitHub enforces protection on public repos on every plan; on a private repo it depends on
+        // the plan, which this token can't read.
+        enforced: meta.ok && meta.data ? (meta.data.private ? null : true) : null,
+        detailsRead: Boolean(cp) || !b.protected,
+      };
+    },
+    async prFiles(number) {
+      const files = await list(`repos/${repo}/pulls/${number}/files?per_page=100`, `files of #${number}`);
+      return files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean));
+    },
+    async prCommits(number) {
+      const commits = await list(`repos/${repo}/pulls/${number}/commits?per_page=100`, `commits of #${number}`);
+      return commits.map((c) => ({ sha: c.sha, message: c.commit?.message ?? "" }));
+    },
+    async teamMember(org, slug, login) {
+      const r = await api(`orgs/${org}/teams/${slug}/memberships/${login}`);
+      return r.ok ? r.data?.state === "active" : null;
+    },
+    async closedIssues({ label, since, until }) {
+      // Issues (not pull requests) with the label, closed between since and until (ISO times).
+      let failed = false;
+      const all = await paginate(api, `repos/${repo}/issues?state=closed&labels=${encodeURIComponent(label)}&since=${encodeURIComponent(since)}&per_page=100`, (w, r) => ((failed = true), onFail(w, r)), `closed '${label}' issues`);
+      if (failed) return null;
+      return all
+        .filter((i) => !i.pull_request && i.closed_at && i.closed_at >= since && (!until || i.closed_at <= until))
+        .map((i) => ({ number: i.number, title: i.title ?? "", url: i.html_url ?? null, closedAt: i.closed_at }));
+    },
   };
+}
+
+/** Whether a ref matches a ruleset's ref_name patterns (~ALL, or fnmatch-style * and **). */
+export function refMatches(patterns, ref) {
+  return patterns.some((p) => {
+    if (p === "~ALL") return true;
+    const re = p.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*/g, "\u0000").replace(/\*/g, "[^/]*").replace(/\u0000/g, ".*");
+    return new RegExp(`^${re}$`).test(ref);
+  });
 }
 
 /** The evidence source for the configured host. Throws, in plain words, for one not built yet. */

@@ -12,8 +12,13 @@ For each release, two files with the same name: `evidence/v1.4.0.json`, the reco
 - **Linked work items:** the issues each PR closes or names.
 - **AI-assisted commits:** from the `Co-authored-by` trailer, or from Git AI notes when the repo has them ([agents module](agents.md#git-ai-notes)).
 - **Commits that came through no pull request.**
+- **Whether a release can be changed afterwards** (0.24.0): the rules that stop `v*` tags being moved or deleted.
+- **How the release branch is protected** (0.24.0): whether it needs a pull request, how many approvals, which checks, whether force pushes and deletion are blocked, and whether admins are included. Some details need admin access to read; without it they show as unknown, never as off.
+- **Sensitive-path review** (0.24.0): with `scripts/sensitive-paths.json` at the tag ([agents module](agents.md)), each rule that applied to a pull request, who it needed and who approved.
+- **Decisions** (0.24.0): the `DEC-###` entries added or changed in `docs/PROJECT-HUB.md` between the two tags, and, with the tracker module on, the `needs-decision` issues closed in that time.
+- **govkit's checks on the released code** (0.24.0): the doctor of that release, run on a temporary copy of the tag. Which guardrails were on, skipped or missing, the agents' instruction file and declared limits, and where personal tokens were used.
 
-**Exceptions come first**, one line each, in plain words: a merge with no approval from someone other than the author, an approval of an earlier commit, a required check that wasn't green, a failed doc-sync gate, a change with no CI result and no GREEN gate comment, a commit with no PR. Anything govkit couldn't read is an exception too, never a pass.
+**Exceptions come first**, one line each, in plain words: a merge with no approval from someone other than the author, an approval of an earlier commit, a required check that wasn't green, a failed doc-sync gate, a change with no CI result and no GREEN gate comment, a commit with no PR, release tags that can be moved, a release branch with no protection or no pull-request rule, a sensitive path changed without the approval its rule needs, a guardrail missing at the tag, a personal token in use. Anything govkit couldn't read is an exception too, never a pass.
 
 Each item names the **controls it may support**. govkit's default mapping, `scripts/evidence-controls.json`, cites NIST CSF 2.0, the FFIEC IT Handbook and NCUA 12 CFR Part 748, by ID or section number, with govkit's own one-line topic. The pack says "may support", never "complies": whether a control is met is the auditor's decision.
 
@@ -32,6 +37,7 @@ Run `/govkit-init evidence-pack`. It writes `scripts/govkit-evidence.mjs` and `s
 npm run govkit:evidence                              # the latest v* tag
 npm run govkit:evidence -- --release v1.4.0
 npm run govkit:evidence -- --release v1.4.0 --check  # print the exceptions; exit 1 if any
+npm run govkit:evidence -- --release v1.4.0 --no-doctor   # leave out govkit's checks at the tag
 ```
 
 In CI, set `GITHUB_TOKEN` and `GITHUB_REPOSITORY` (Actions sets the second for you). The token needs read access to the repo's contents, pull requests and checks.
@@ -51,7 +57,10 @@ Each row says how its ID was checked, and its strength: `supports`, or `weak` wh
 
 ### What a pack can't show
 Every pack lists these in its own words:
-- **Required checks are today's setting**, not the setting at each merge. The host keeps no history of it that govkit can read.
+- **Tag and branch protection, and the required checks, are today's settings**, not the settings at each merge. The host keeps no history of them that govkit can read.
+- **On a private repo**, whether GitHub enforces branch protection depends on your plan, which the pack can't read.
+- **govkit's checks on the released code** need that release's doctor to report as JSON, which it does from govkit 0.24.0. A tag made with older govkit files shows them as couldn't read.
+- **Sensitive-path results** apply the rules as they were at the tag to the reviews as they are now.
 - **The doc-sync override** (`COMPLIANCE_DOC_REVIEWED=true`) leaves no record.
 - **A removed AI trailer** can't be seen.
 - **A two-branch flow** (`dev` → `main`): the pack lists the pull requests that merged into the release branch, which are the release PRs. The feature PRs into the working branch aren't listed yet.
@@ -68,7 +77,13 @@ Run `/govkit-init --upgrade`: it offers each missing file. The script imports th
 Add `"govkit:evidence": "node scripts/govkit-evidence.mjs"` to `package.json` `scripts`.
 
 ### "can't read GitHub"
-Locally, run `gh auth login`. In CI, set `GITHUB_TOKEN` and `GITHUB_REPOSITORY`.
+Locally, run `gh auth login`. In CI, set `GITHUB_TOKEN` and `GITHUB_REPOSITORY`. Reading tag rulesets needs read access to the repo's administration settings in a fine-grained token; the classic protection details need admin access.
+
+### "Couldn't read govkit's checks on the released code: … older than govkit 0.24.0"
+The tag was made before the doctor could report as JSON. Releases made after `/govkit-init --upgrade` to 0.24.0 or later have it. To leave the item out, use `--no-doctor`.
+
+### "Release tags can be moved or deleted"
+Add a tag ruleset on the host for `refs/tags/v*` that blocks updates and deletion. On GitHub: Settings → Rules → Rulesets → New tag ruleset.
 
 ### An exception in a pack
 The pack reports; it doesn't judge. An exception is something to explain to the auditor, or a process to fix. `Couldn't read …` means a read failed, often a rate limit: make the pack again.
