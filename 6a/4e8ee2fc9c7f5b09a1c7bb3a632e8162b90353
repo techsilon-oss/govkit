@@ -1,0 +1,23 @@
+CLAUDE.md
+  s_ea61bafd530159::t_18f04703d4b4ad 3,31
+README.md
+  s_ea61bafd530159::t_388ff1a9d325fd 3-7,11-12,14-16,19-68,71,73-81,83,85-88,94,110,131-132,179-180,269-270,310
+docs/PROJECT-HUB.md
+  s_ea61bafd530159::t_12aafa67e8fc2d 3,12,16,45-47,104-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6a4e8ee2fc9c7f5b09a1c7bb3a632e8162b90353",
+  "prompts": {},
+  "sessions": {
+    "s_ea61bafd530159": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c5c86d34-9541-423a-9811-4d9ea0436e93",
+        "model": "unknown"
+      },
+      "human_author": "Sujit Gangadharan <45203324+jisujit@users.noreply.github.com>"
+    }
+  }
+}
