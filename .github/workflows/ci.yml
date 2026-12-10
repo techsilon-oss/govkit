@@ -32,6 +32,10 @@ jobs:
       - name: Tests
         run: npm test
 
+      # Pinned like the manifest check below: raise the docs-kit pin deliberately, in its own PR.
+      - name: Docs follow the docs-kit layout
+        run: npm run docs:check
+
       - name: govkit's own guardrails are all installed
         run: npm run govkit:doctor -- --ci
 

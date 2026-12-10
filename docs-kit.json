@@ -1,0 +1,30 @@
+// docs-kit configuration, written by `docs-kit init` 0.4.1.
+// Every key: https://github.com/techsilon-oss/docs-kit/blob/main/docs/DESIGN.md#5-configuration-docs-kitjson
+// Comments and trailing commas are allowed.
+{
+  "docsRoot": "docs",
+  // One folder per subject at the docs root. Today's folders; a reorganisation renames them.
+  "subjects": ["design","modules","research","archive"],
+  // Files allowed at the docs root besides the subject folders.
+  // EXTENDING.md moves to guides/howto/ in #94 part 2, with the link in the doctor script (a release).
+  "rootAllowed": ["README.md","FAQ.md","UPGRADING.md","EXTENDING.md","LESSONS.md","PROJECT-HUB.md"],
+  // Extra root entries another tool writes into, with the reason.
+  "rootAllowedTools": {},
+  // JSON files that list doc paths which must exist.
+  "docMaps": [{"file":"scripts/source-doc-map.json","path":"mappings[].docs[]"}],
+  // Paths that must never move, with the reason (hazard H2). init protects docs that immutable files name;
+  // add any other path a database, a URL or code uses as a key.
+  "protected": {
+    "docs/modules/agents.md": "named by .github/workflows/govkit-sensitive-paths.yml, which move never edits; moving it would leave that file stale",
+  },
+  // Files the mover never edits (hazard H3).
+  // The templates describe a consumer's repo: a doc path in them names the consumer's doc, not govkit's.
+  // Released versions link to govkit's docs at their own tag, so those links keep working after a move.
+  "immutablePrefixes": ["skills/govkit-init/templates/"],
+  // Snapshot topic -> subject: <docsRoot>/<subject>/snapshots/<topic>/<TOPIC>_<YYYY-MM-DD>.md
+  "snapshotTopics": {},
+  "howtoStaleDays": 90,
+  "snapshotStaleDays": 30,
+  // Roles that how-tos may name; `docs-kit index` lists the how-tos by role. Add yours.
+  "roles": [],
+}
