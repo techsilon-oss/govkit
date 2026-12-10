@@ -1,6 +1,6 @@
 # govkit — rules for working in this repo
 
-last checked 2026-12-02
+last checked 2026-12-10
 
 govkit is a Claude Code plugin that scaffolds guardrails into other repos. It runs those same guardrails on itself, in place (see DEC-003). Status, decisions and handoffs: [`docs/PROJECT-HUB.md`](docs/PROJECT-HUB.md). Open work: GitHub issues.
 
@@ -28,6 +28,7 @@ feature branch  →  PR  →  main
 - **A new owned file** goes in `OWNED` (`skills/govkit-init/upgrade.mjs`), in `govkit.json` `paths`, and in `/govkit-init`'s file table. A script that imports another owned file declares it in `requires`, so `--upgrade` never writes one without the other.
 - **Scripts reach GitHub only through `scripts/govkit-adapters.mjs`** (DEC-008): add an operation there, never a direct `gh` or API call.
 - **Name no client or consumer project** (DEC-007), in files, templates or issues. Provenance notes stay, in generic words.
+- **Docs follow the kit standard's writing rules** ([KIT-STANDARD.md, Documentation](https://github.com/techsilon-oss/.github/blob/main/KIT-STANDARD.md#documentation)): ASD-STE100 for every how-to and quick start (numbered steps, one action per step, the condition before the instruction, the exact name of each file and command), and its spirit everywhere else. The rules live there, once; this repo keeps no copy. Bringing the existing docs up to it is #94.
 - **The release gate belongs to [release-gate-kit](https://github.com/techsilon-oss/release-gate-kit).** Fix it there, never here.
 
 ## Releasing

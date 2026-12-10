@@ -1,6 +1,6 @@
 # govkit — Project Hub
 
-last checked 2026-12-02
+last checked 2026-12-10
 
 > Decisions, current state, and session-to-session context. `/govkit-session status` reads this file. Repo facts (branches, tags, CI, issue counts) are not copied here: `npm run docs:sync-check` and `npm run release:check -- --pr` print them from git and GitHub.
 
@@ -9,11 +9,11 @@ last checked 2026-12-02
 - **Stage:** live. Public on GitHub, installed from the marketplace (`claude plugin install govkit --marketplace techsilon-oss/govkit`).
 - **Released:** the latest `v*` tag; `CHANGELOG.md` has the history.
 - **Health:** `npm test`, and CI on every PR (`.github/workflows/ci.yml`). `main` is protected: a PR and green **Validate and test**, **DCO sign-off** and **Plain words** are required. `v*` tags can't be moved or deleted (ruleset).
-- **Last session:** shipped 0.19.0 to 0.24.0 (#84 adopt, #66 agents in three parts, #67 evidence pack parts 1 and 2), all tagged with Releases. D-011 decided (#79: US government sources first). Nothing is waiting on a branch.
+- **Last session:** 2026-12-10, planning and docs, no release. D-012 decided (DEC-009): the account guard goes in govkit core. #93 rewritten as one guard for every service CLI. Opened #94 (docs to the kit standard). The README rewritten for a first-time reader (capabilities table, the family, a numbered quick start) on `docs/readme-clarity`.
 - **Standing setup:** govkit runs its own weekly status report on the pinned issue #41 (Mondays ~07:00 UTC, `skipQuietDays`) and tracks its work with the tracker (register #38; categories now/next/later/triage). The e2e repo `jisujit/govkit-e2e` is kept, its schedule disabled (enable, run, disable for each manual test).
 - **Now:** nothing labelled `now` since #51 closed; the next pick is the owner's.
 - **Next, in order:** #78 (period evidence packs: one pack per quarter, built from the release packs, plus unreleased commits), then release-gate-kit#5 (gate result as JSON, for #67).
-- **Also next, order not set yet:** #65 (kit family), #80 (idea: a company-wide policy every repo gets, builds on #61), #90 (idea: agent insights).
+- **Also next, order not set yet:** #93 (one account guard for every service CLI; D-012 decided), #94 (docs to the kit standard: STE100 how-tos, the docs-kit layout), #65 (kit family), #80 (idea: a company-wide policy every repo gets, builds on #61), #90 (idea: agent insights).
 - **Later:** #69 (Azure DevOps; needs the owner action in #38), #70 (delivery metrics), #71 (security kit). #15 and #25 are ideas.
 
 ## Key Decisions Log
@@ -41,6 +41,9 @@ last checked 2026-12-02
 
 ### DEC-008: GitHub is the default; the code host and the tracker sit behind adapters
 **2026-12-02 · Active (D-002 in #38). Replaces the 2026-10-29 note in #15.** GitHub (repos, Issues, Actions) stays the default and comes first. Where the code lives (`host`) and where the work is recorded (`tracker`) are two separate settings in `govkit.json`, because teams mix them (for example GitHub repos with Azure Boards while moving). Every script and skill calls one set of operations; only the adapter differs, so there is one module and one path, never a second product (#64). A missing setting means `github`, so existing repos need no edit. Azure DevOps comes through adapters (#69). Jira is a business-facing add-on on top of any tracker, never the work record (#15). Companion kits all follow the docs-kit way: detected, offered, reported, never built by govkit (#65).
+
+### DEC-009: Service accounts are configuration in govkit core, not a kit per service
+**2026-12-10 · Active (D-012 in #38, #93).** One account guard in core replaces `supabase-account`. govkit owns the rule (a repo's service accounts must match what it expects) and the provider format; each service is a data file, and a team adds a file for a service govkit does not know, without a govkit release. A repo that declares no accounts sees no change. A new kit is made only for a part with users or releases of its own outside govkit (as docs-kit and release-gate-kit have), never one kit per kind of service (databases, payments, hosting).
 
 ## Session Handoff
 
@@ -98,3 +101,9 @@ last checked 2026-12-02
 - Merged and tagged 0.23.0 (#89). Git AI notes had been pushed to origin with a personal address in them: the remote `refs/notes/ai` was deleted, Git AI's author address set to a noreply one, and the local notes backed up and removed. Opened #90 (agent insights, an idea for later).
 - 0.24.0 on `feat/evidence-pack-2` (#67 part 2): tag and branch protection (E2, E3), sensitive-path results (E11, rules at the tag), decisions from the hub and closed `needs-decision` issues (E13), the release's own doctor run with the new `--json` on a temporary worktree of the tag (E14, E15). New mapping rows reuse IDs already checked for 0.23.0. A tag made before 0.24.0 shows E14/E15 as couldn't read.
 - Merged and tagged 0.24.0 (#91). govkit's own pack for v0.24.0 read everything; its one exception is the expected one (no independent approval: one maintainer). Commented on #67: parts left are #78 and E16 with #71.
+
+### Session 4 — 2026-12-10 — service accounts, D-012, README and docs
+- A consumer's machine had one login per CLI and several company accounts per service; a command can run against the wrong account without an error. #93 rewritten: one guard, each service a data file; Supabase, Vercel and Stripe first.
+- Owner decided D-012 (DEC-009): core, not a kit; the rule for when a kit is made.
+- The writing rules already live in the kit standard (ASD-STE100, Documentation). `CLAUDE.md` now points to them; no copy here. #93's checklist has two STE100 how-tos (add a service, remove the guard). Opened #94 for the rest of the docs.
+- README rewritten on `docs/readme-clarity`: who it is for, an all-capabilities table, the family first, a numbered quick start. Anchors that scripts and docs link to are kept.
