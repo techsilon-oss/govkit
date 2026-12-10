@@ -1,0 +1,31 @@
+package.json
+  s_323ae1232e9c2d::t_fdc54d9fb4b2bd 17-18
+.github/workflows/ci.yml
+  s_323ae1232e9c2d::t_b75ef506719fff 35-38
+docs-kit.json
+  s_323ae1232e9c2d::t_2063079f2fe8ff 1-30
+docs/README.md
+  s_323ae1232e9c2d::t_51bfc15c98e86a 1-25
+docs/design/README.md
+  s_323ae1232e9c2d::t_b1185707c2824f 1-6
+docs/modules/README.md
+  s_323ae1232e9c2d::t_67b699ac32e0c9 1-24
+docs/research/README.md
+  s_323ae1232e9c2d::t_f4365eba120262 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "81c7fba368c98391f7e446c537cb301d9cef2564",
+  "prompts": {},
+  "sessions": {
+    "s_323ae1232e9c2d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f171b240-812f-4132-b013-9d8b7df53b7c",
+        "model": "unknown"
+      },
+      "human_author": "Sujit Gangadharan <45203324+jisujit@users.noreply.github.com>"
+    }
+  }
+}
