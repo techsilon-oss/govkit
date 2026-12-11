@@ -51,6 +51,30 @@ jobs:
           npx -y @anthropic-ai/claude-code@2.1.312 plugin validate .
           npx -y @anthropic-ai/claude-code@2.1.312 plugin validate .claude-plugin/marketplace.json
 
+  # The newer supported Node LTS lines (KIT-STANDARD.md, "Runtimes and dependencies"). A separate
+  # job, so the required check "Validate and test" keeps its name; it runs on the minimum, Node 22.
+  newer-node:
+    name: Tests on Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the upgrade tests build fixtures from past release tags
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Syntax-check every script
+        run: |
+          find . -name '*.mjs' -not -path './.git/*' -print0 | xargs -0 -n1 node --check
+
+      - name: Tests
+        run: npm test
+
   # The kit standard's checks (techsilon-oss/.github), kept there once: every commit signed off,
   # and no filler words in README.md and docs/. Both are required checks on main.
   dco:
