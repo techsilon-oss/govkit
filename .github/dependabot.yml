@@ -1,0 +1,28 @@
+# Keeps the actions in govkit's own workflows current, and any npm package it adds
+# (KIT-STANDARD.md, "Runtimes and dependencies"). Every PR goes to main (DEC-002).
+#
+# The workflow templates that /govkit-init copies into other repos are not watched:
+# Dependabot reads only .github/workflows/. Raise their actions by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      npm:
+        update-types: [minor, patch]
