@@ -1,0 +1,21 @@
+.github/dependabot.yml
+  s_ea61bafd530159::t_48d03e9fe5e585 1-28
+.github/workflows/ci.yml
+  s_ea61bafd530159::t_3a62a29f152a53 54-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7d69c13f8973908789dd7db12b88562dfb0ba922",
+  "prompts": {},
+  "sessions": {
+    "s_ea61bafd530159": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c5c86d34-9541-423a-9811-4d9ea0436e93",
+        "model": "unknown"
+      },
+      "human_author": "Sujit Gangadharan <45203324+jisujit@users.noreply.github.com>"
+    }
+  }
+}
