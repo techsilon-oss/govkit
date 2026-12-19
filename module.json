@@ -186,6 +186,19 @@
       "costs": "Nothing. docs-kit check is the repo's own docs-kit, so the session asks before running it.",
       "undo": "Set guardrails[\"docs-kit\"] to enabled:false with a skippedReason in govkit.json. Removing docs-kit.json turns it off too.",
       "readMore": "docs/modules/docs-kit.md"
+    },
+    {
+      "id": "security-kit",
+      "title": "security-kit in the doctor and the session",
+      "default": "detected",
+      "condition": "Only when security-kit.json is at the repo root (the repo uses security-kit, techsilon-oss/security-kit).",
+      "skippable": true,
+      "files": [],
+      "youGet": "/govkit-doctor says security-kit is configured and its version, and reports each security-kit check in state finding or missing. /govkit-session status shows one line for each check that is not ok, or \"all checks ok\". In a repo without security-kit.json, /govkit-init and /govkit-doctor name it once, in the list of companion kits not set up. govkit builds no security checks: they are security-kit's.",
+      "changesOutsideRepo": "Nothing.",
+      "costs": "Nothing. security-kit status is the repo's own security-kit, so the doctor and the session ask before running it.",
+      "undo": "Set guardrails[\"security-kit\"] to enabled:false with a skippedReason in govkit.json (node kits.mjs decline security-kit --reason \"<why>\" does it). Removing security-kit.json turns it off too.",
+      "readMore": "docs/modules/security-kit.md"
     }
   ]
 }

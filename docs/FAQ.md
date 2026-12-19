@@ -80,5 +80,11 @@ Since 0.10.0 the workflow uses `actions/checkout@v7` and `actions/setup-node@v7`
 
 ## Security
 
+**Does govkit scan my code for secrets or vulnerable packages?**
+No. That is [security-kit](https://github.com/techsilon-oss/security-kit), a separate kit. When your repo uses it, the doctor and the session show its results. See [the security-kit guide](modules/security-kit.md#what-you-get).
+
+**What does govkit expect when an agent adds a dependency?**
+A reason in the pull request, a check of the package, and a version pinned through the lockfile: rule `STD-12` in `docs/STANDARDS.md`. See [the working standard](modules/trackers.md#the-working-standard-and-a-house-standard).
+
 **How do I report a vulnerability?**
 On this repo, **Security → Report a vulnerability**, or see the [org SECURITY.md](https://github.com/techsilon-oss/.github/blob/main/SECURITY.md). Not a public issue.

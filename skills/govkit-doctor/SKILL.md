@@ -2,7 +2,7 @@
 name: govkit-doctor
 description: Report which govkit guardrails a project actually has, versus which it declares. Also `/govkit-doctor config` to show the current guardrail configuration. Use when adopting govkit into an existing repo, after upgrading govkit, or when a repo "has the standard" but keeps drifting.
 argument-hint: "[config] [--ci] [--json]"
-allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/templates/scripts/govkit-doctor.mjs" *) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/upgrade.mjs" check*) Bash(git config --get *) Bash(gh repo view *) Read Glob
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/templates/scripts/govkit-doctor.mjs" *) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/upgrade.mjs" check*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/kits.mjs" list*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/kits.mjs" report *) Bash(git config --get *) Bash(gh repo view *) Read Glob
 ---
 
 # `/govkit-doctor` — is this project actually conformant?
@@ -63,6 +63,26 @@ npx --no-install docs-kit check
 ```
 
 That is the repo's own docs-kit, so it is **not pre-approved**: run it with the Bash tool and let the normal permission prompt ask. The doctor script never runs it. A failing check is reported, never "fixed" from the doctor, and never counts toward `--ci`: fixes go through docs-kit (`/docs-kit-reorg`, `docs-kit move`).
+
+## security-kit (when the repo uses it)
+
+With `security-kit.json` at the repo root, and `guardrails["security-kit"]` not off, report security-kit's state ([guide](../../docs/modules/security-kit.md)). Without that file, run nothing here.
+
+1. Run `node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/kits.mjs" list security-kit` from the repo root. It reads only. Report the line it prints: configured, and the version, or "not installed".
+2. If it shows a version, run the kit's state through its reader:
+
+   ```bash
+   npx --no-install security-kit status --json | node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/kits.mjs" report security-kit
+   ```
+
+   `npx --no-install security-kit` is the repo's own security-kit, so it is **not pre-approved**: run the line with the Bash tool and let the normal permission prompt ask. `report` only reads what it is given.
+3. Report each check in state `finding` or `missing` as a finding, with its reason. Output that `report` can't read is a finding too. A `skipped` check is a decision: say it, with its reason.
+
+security-kit findings never count toward `--ci`: put `security-kit` in the repo's own CI if it should block. Fixes go through security-kit, never from the doctor.
+
+## Companion kits not set up
+
+Run `node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/kits.mjs" list` from the repo root. It reads only, from govkit's kit registry (`kits.json`). Give its "not set up here" list once, at the end of the report, as information: one line for each kit, with its link. It is never a finding. A kit the repo declined shows as "Not wanted here", with the reason: don't offer it again. To record a no, the user runs `/govkit-init` (it asks for the reason).
 
 ## Old names (renamed in 0.8.0)
 

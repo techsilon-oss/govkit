@@ -17,6 +17,11 @@
       "severity": "gate"
     },
     {
+      "source": ["kits.json", "skills/govkit-init/kits.mjs"],
+      "docs": ["docs/modules/security-kit.md", "README.md"],
+      "severity": "warn"
+    },
+    {
       "source": ["skills/govkit-init/upgrade.mjs"],
       "docs": ["README.md"],
       "severity": "warn"
