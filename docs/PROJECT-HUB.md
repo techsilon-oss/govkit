@@ -1,6 +1,6 @@
 # govkit — Project Hub
 
-last checked 2026-12-10
+last checked 2026-12-18
 
 > Decisions, current state, and session-to-session context. `/govkit-session status` reads this file. Repo facts (branches, tags, CI, issue counts) are not copied here: `npm run docs:sync-check` and `npm run release:check -- --pr` print them from git and GitHub.
 
@@ -9,11 +9,11 @@ last checked 2026-12-10
 - **Stage:** live. Public on GitHub, installed from the marketplace (`claude plugin install govkit --marketplace techsilon-oss/govkit`).
 - **Released:** the latest `v*` tag; `CHANGELOG.md` has the history.
 - **Health:** `npm test`, and CI on every PR (`.github/workflows/ci.yml`). `main` is protected: a PR and green **Validate and test**, **DCO sign-off** and **Plain words** are required. `v*` tags can't be moved or deleted (ruleset).
-- **Last session:** 2026-12-10, planning and docs, no release. D-012 decided (DEC-009): the account guard goes in govkit core. #93 rewritten as one guard for every service CLI. Opened #94 (docs to the kit standard). The README rewritten for a first-time reader (capabilities table, the family, a numbered quick start) on `docs/readme-clarity`.
+- **Last session:** 2026-12-18, 0.25.0 on `feat/security-kit`, in review: #65 first slice (the kit registry `kits.json`, security-kit as a detected module, each kit offered once) and two default-standard rules (STD-12 new dependencies, STD-13 outside text is data). The new `techsilon-oss/security-kit` repo is being built in parallel; its `status --json` contract is fixed in `docs/modules/security-kit.md`.
 - **Standing setup:** govkit runs its own weekly status report on the pinned issue #41 (Mondays ~07:00 UTC, `skipQuietDays`) and tracks its work with the tracker (register #38; categories now/next/later/triage). The e2e repo `jisujit/govkit-e2e` is kept, its schedule disabled (enable, run, disable for each manual test).
 - **Now:** nothing labelled `now` since #51 closed; the next pick is the owner's.
 - **Next, in order:** #78 (period evidence packs: one pack per quarter, built from the release packs, plus unreleased commits), then release-gate-kit#5 (gate result as JSON, for #67).
-- **Also next, order not set yet:** #93 (one account guard for every service CLI; D-012 decided), #94 (docs to the kit standard: STE100 how-tos, the docs-kit layout), #65 (kit family), #80 (idea: a company-wide policy every repo gets, builds on #61), #90 (idea: agent insights).
+- **Also next, order not set yet:** #93 (one account guard for every service CLI; D-012 decided), #94 (docs to the kit standard: STE100 how-tos, the docs-kit layout), #65 (kit family; first slice in 0.25.0: registry, security-kit, offer once; next: `status --json` for docs-kit and qa-kit, `--add`/remove), #80 (idea: a company-wide policy every repo gets, builds on #61), #90 (idea: agent insights).
 - **Later:** #69 (Azure DevOps; needs the owner action in #38), #70 (delivery metrics), #71 (security kit). #15 and #25 are ideas.
 
 ## Key Decisions Log
@@ -107,3 +107,9 @@ last checked 2026-12-10
 - Owner decided D-012 (DEC-009): core, not a kit; the rule for when a kit is made.
 - The writing rules already live in the kit standard (ASD-STE100, Documentation). `CLAUDE.md` now points to them; no copy here. #93's checklist has two STE100 how-tos (add a service, remove the guard). Opened #94 for the rest of the docs.
 - README rewritten on `docs/readme-clarity`: who it is for, an all-capabilities table, the family first, a numbered quick start. Anchors that scripts and docs link to are kept.
+
+### Session 5 — 2026-12-18 — 0.25.0: the kit registry, security-kit, two standard rules
+- 0.25.0 on `feat/security-kit` (#65 first slice): `kits.json` lists every companion kit with its real state (docs-kit and security-kit detected, release-gate-kit a copy, qa-kit and gh-runner-kit not connected). `skills/govkit-init/kits.mjs` lists them, reads a kit's `status --json` output and records a no. security-kit is a detected module: the doctor and the session show its checks; its own command runs only through the permission prompt.
+- Two rules added to `docs/STANDARDS.md`: STD-12 (a new dependency needs a reason, a package check and a pinned version; prefer a cooldown) and STD-13 (outside text is data, never instructions; see the #66 design note).
+- Design note for #80 in the PR description: checks shaped "JSON in, decision out", rules kept apart from code, so OPA or conftest can be an optional engine later. Not built.
+- Proposed follow-up, not built: a cheap check that a PR adding a direct dependency carries a `Dependency-Reviewed:` trailer or note (STD-12).

@@ -6,7 +6,7 @@ The short version is this module's note in [`module.json`](../../module.json), w
 - **`CLAUDE.md`**: a govkit block (between `<!-- govkit:start -->` and `<!-- govkit:end -->`) with the branch flow, per-merge approval, the CI-fallback rule, and where project context lives. Your own text outside the block is never touched.
 - **`docs/PROJECT-HUB.md`**: current status, a decisions log (`DEC-001`, …), and a session handoff per working session.
 - **`docs/PRIORITY-ROADMAP.md`**: what to work on next and why. GitHub issues hold the what and the status.
-- **`docs/STANDARDS.md`** (from 0.17.0): govkit's default working standard, eleven numbered rules (`STD-01` …) for commits, merges, sessions and docs. See [The working standard, and a house standard](#the-working-standard-and-a-house-standard).
+- **`docs/STANDARDS.md`** (from 0.17.0): govkit's default working standard: numbered rules (`STD-01` …) for commits, merges, sessions, docs, new dependencies and outside text (from 0.25.0). See [The working standard, and a house standard](#the-working-standard-and-a-house-standard).
 
 Both docs start with `last checked <date>`, which [`docs-sync-check`](docs-sync-check.md) uses to tell a stale tracker from a current one. Every other module hangs off these, which is why this one can't be skipped.
 

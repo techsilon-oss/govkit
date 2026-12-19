@@ -22,3 +22,4 @@ One guide for each module. Each guide says what the module does, how to set it u
 ## Detected
 
 - [docs-kit](docs-kit.md): what govkit reports when the repository uses docs-kit.
+- [security-kit](security-kit.md): what govkit reports when the repository uses security-kit, and the list of companion kits.

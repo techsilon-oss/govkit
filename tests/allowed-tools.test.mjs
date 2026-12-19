@@ -104,3 +104,13 @@ test("git config is read-only: --get is pre-approved, writes are not", () => {
     assert.ok(!approved(write), `a config write is pre-approved: ${write}`);
   }
 });
+
+test("kits.mjs: list and report are pre-approved (they read only); decline and the kit's own command are not", () => {
+  const own = `node "${ROOT}/skills/govkit-init/kits.mjs"`;
+  assert.ok(approved(`${own} list`));
+  assert.ok(approved(`${own} list security-kit`));
+  assert.ok(approved(`${own} report security-kit`));
+  assert.ok(!approved(`${own} decline security-kit --reason "x"`), "decline writes govkit.json");
+  assert.ok(!approved("npx --no-install security-kit status --json"), "the repo's own security-kit");
+  assert.ok(!approved(`npx --no-install security-kit status --json | ${own} report security-kit`), "the pipe asks, through its first command");
+});

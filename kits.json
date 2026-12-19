@@ -1,0 +1,66 @@
+{
+  "$comment": "The kit registry: the companion kits govkit knows, kept once (#65). skills/govkit-init/kits.mjs reads it for /govkit-init, /govkit-doctor and /govkit-session. A kit is added here as data. connection: \"detected\" = govkit reports on it when its detect file is at the repo root, and offers it once when the file is not there; \"copy\" = govkit installs a copy of it as a module; \"none\" = not connected to govkit yet, listed for information only. status: the kit's own command that prints its state as JSON, or null when the kit has none. The kit's own code is never pre-approved: a skill runs status through the normal permission prompt.",
+  "schemaVersion": 1,
+  "kits": [
+    {
+      "id": "docs-kit",
+      "repo": "https://github.com/techsilon-oss/docs-kit",
+      "youGet": "One place for every doc. A test fails when a doc is in the wrong place. Moving a doc fixes every link to it.",
+      "connection": "detected",
+      "detect": "docs-kit.json",
+      "package": "docs-kit",
+      "module": "docs-kit",
+      "status": null,
+      "check": "npx --no-install docs-kit check",
+      "setUp": "Run /docs-kit-init, or npx docs-kit init (see the docs-kit README)."
+    },
+    {
+      "id": "security-kit",
+      "repo": "https://github.com/techsilon-oss/security-kit",
+      "youGet": "A check for secrets committed to the repo, and an SBOM (the list of every package) for each release. Each result is a check that govkit shows. Pre-release.",
+      "connection": "detected",
+      "detect": "security-kit.json",
+      "package": "security-kit",
+      "module": "security-kit",
+      "status": "npx --no-install security-kit status --json",
+      "check": null,
+      "setUp": "Follow the set-up steps in the security-kit README."
+    },
+    {
+      "id": "release-gate-kit",
+      "repo": "https://github.com/techsilon-oss/release-gate-kit",
+      "youGet": "Your CI checks, run on your own machine when GitHub Actions can't run. It can post the result on the pull request.",
+      "connection": "copy",
+      "detect": null,
+      "package": null,
+      "module": "release-gate",
+      "status": null,
+      "check": null,
+      "setUp": "/govkit-init installs a copy as the release-gate module."
+    },
+    {
+      "id": "qa-kit",
+      "repo": "https://github.com/techsilon-oss/qa-kit",
+      "youGet": "A record for each feature and its test cases. A check fails when the code, the record and the tests disagree. Pre-release.",
+      "connection": "none",
+      "detect": null,
+      "package": null,
+      "module": null,
+      "status": null,
+      "check": null,
+      "setUp": "Follow the qa-kit README. govkit does not report on it yet (#65)."
+    },
+    {
+      "id": "gh-runner-kit",
+      "repo": "https://github.com/techsilon-oss/gh-runner-kit",
+      "youGet": "GitHub Actions jobs on your own machines. A job moves to a GitHub-hosted runner when your machines are off.",
+      "connection": "none",
+      "detect": null,
+      "package": null,
+      "module": null,
+      "status": null,
+      "check": null,
+      "setUp": "Follow the gh-runner-kit README. It works with any private repository in a GitHub organization."
+    }
+  ]
+}

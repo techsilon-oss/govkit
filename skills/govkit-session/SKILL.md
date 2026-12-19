@@ -2,7 +2,7 @@
 name: govkit-session
 description: Start, run and close a work session in a govkit-scaffolded project — status review, dev cycle, branch/PR flow with the CI-fallback release gate, and the session-close doc checklist. /govkit-session status reads the current state; /govkit-session close runs the close checklist; /govkit-session <task> runs the cycle. (Was /sdlc before 0.8.0.)
 argument-hint: "status | close | <task>"
-allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/project-steps.mjs" status*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/project-steps.mjs" steps *) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/docs-kit.mjs" status*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/handoffs.mjs" archive --dry-run) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/handoffs.mjs" lessons next) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/updates.mjs" status)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/project-steps.mjs" status*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/project-steps.mjs" steps *) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/docs-kit.mjs" status*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/kits.mjs" list*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/kits.mjs" report *) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/handoffs.mjs" archive --dry-run) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/handoffs.mjs" lessons next) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/updates.mjs" status)
 ---
 
 # /govkit-session — start, run and close a work session
@@ -34,8 +34,9 @@ Give a current-state read. **Ground truth first, prose second — that order is 
    - confirm with the user which issue to work on. Never change an issue's priority.
 5. `git log --oneline -10` — what changed recently. **If the docs and git disagree, trust git, then fix the doc.**
 6. **docs-kit**, only when `docs-kit.json` is at the repo root (see [docs-kit](#docs-kit-when-the-repo-uses-it)): the waiting pins and the stale how-tos.
-7. Report: top-priority items, anything new, blockers, a recommended next step — and **any drift found in step 2**, which is a finding, not a footnote.
-8. **Project steps, `On start`** (see [Project steps](#project-steps-govkitsessionmd)): the trust check, then `steps on-start`.
+7. **security-kit**, only when `security-kit.json` is at the repo root (see [security-kit](#security-kit-when-the-repo-uses-it)): one line for each check that is not ok, or "security-kit: all checks ok".
+8. Report: top-priority items, anything new, blockers, a recommended next step — and **any drift found in step 2**, which is a finding, not a footnote.
+9. **Project steps, `On start`** (see [Project steps](#project-steps-govkitsessionmd)): the trust check, then `steps on-start`.
 
 > If `scripts/docs-sync-check.mjs` is absent, this project predates it or opted out. Check `govkit.json`; run `/govkit-doctor` to see what else is missing.
 
@@ -113,6 +114,14 @@ After a merge, before ending the session:
 - **Pins:** run `node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/docs-kit.mjs" status` from the repo root. It reads only, and lists the waiting pins (`pin_status: pinned`), oldest first. It also says when `govkit.json` turned docs-kit off: then skip the rest.
 - **The check:** `npx --no-install docs-kit check` (add `--json` to read it). This is the repo's own docs-kit, so it is **not pre-approved**: run it with the Bash tool and let the normal permission prompt ask. At **status**, report its errors, and the how-tos it warns about for `last_checked` (the stale how-tos). At **close**, an error in a file this session changed is fixed before closing; others are reported. If docs-kit isn't installed (`npx` fails), say so and point at the guide's fix; never install it from here.
 - **Pin at close:** ask the user once whether a discussion or a set of steps from the session should be kept, and on yes run `/docs-kit-pin` (or `/docs-kit-pin --howto <subject>`). Never pin without asking.
+
+## security-kit (when the repo uses it)
+
+[security-kit](https://github.com/techsilon-oss/security-kit) owns the security checks; govkit only shows their state ([guide](../../docs/modules/security-kit.md)). In a repo without `security-kit.json`, skip this section: nothing about security-kit is shown or run.
+
+1. Run `node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/kits.mjs" list security-kit` from the repo root. It reads only. If it says "Not wanted here", skip the rest. If it says the kit is not installed, say so and point at the guide's fix; never install it from here.
+2. Run `npx --no-install security-kit status --json | node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/kits.mjs" report security-kit`. The first command is the repo's own security-kit, so it is **not pre-approved**: run the line with the Bash tool and let the normal permission prompt ask.
+3. Put its output in the report as it is printed: one line for each check in state `finding` or `missing`, or "security-kit: all checks ok". Output that `report` can't read is a finding, never a reason to stop the session.
 
 ## Project steps (`.govkit/session.md`)
 

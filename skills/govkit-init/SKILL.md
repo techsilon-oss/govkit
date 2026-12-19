@@ -2,7 +2,7 @@
 name: govkit-init
 description: Scaffold the core project guardrails (branch flow, Local Release Gate CI-fallback, PROJECT-HUB + PRIORITY-ROADMAP, generic CLAUDE.md) into the current project. Use when starting a new project, or to add govkit guardrails to an existing one. Non-destructive — creates missing files, appends/merges into existing ones, never overwrites. `/govkit-init --upgrade` brings the files govkit owns up to the installed version, replacing each only on an explicit yes.
 argument-hint: "[--skip <guardrail>]... | --upgrade | --adopt | tracker | agents | evidence-pack"
-allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/adopt.mjs" plan*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/modules.mjs" notes*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/tracker.mjs" labels*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/tracker.mjs" pins*)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/adopt.mjs" plan*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/modules.mjs" notes*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/kits.mjs" list*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/tracker.mjs" labels*) Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/tracker.mjs" pins*)
 ---
 
 # govkit-init — scaffold project guardrails
@@ -38,7 +38,18 @@ Ask the user these four, showing defaults so "accept all" is one reply:
 
 Run `node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/modules.mjs" notes` and show its output: for each module, what you get, what it changes outside the code, what it costs, how to undo it, and a link to its guide. The notes come from `module.json`, the one place they're kept, so show them as printed rather than paraphrasing.
 
-Then ask **once**: "Install all of these, or skip some?" A skip needs a reason, which is recorded (Step 3b). `trackers` can't be skipped. A module marked **opt-in** is off unless the user chooses it: ask about each one separately, default no. For `tracker`, follow [The tracker module](#the-tracker-module-govkit-init-tracker), and record the answer either way. `supabase-account` is only offered where its `When:` condition holds. A module marked **detected** (`docs-kit`) has nothing to install and isn't asked about: say whether its `When:` condition holds in this repo, and write nothing to `govkit.json` for it.
+Then ask **once**: "Install all of these, or skip some?" A skip needs a reason, which is recorded (Step 3b). `trackers` can't be skipped. A module marked **opt-in** is off unless the user chooses it: ask about each one separately, default no. For `tracker`, follow [The tracker module](#the-tracker-module-govkit-init-tracker), and record the answer either way. `supabase-account` is only offered where its `When:` condition holds. A module marked **detected** (`docs-kit`, `security-kit`) has nothing to install and isn't asked about: say whether its `When:` condition holds in this repo, and write nothing to `govkit.json` for it.
+
+## Step 2c — Offer each companion kit once
+
+Run `node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/kits.mjs" list` and show its output. It comes from govkit's kit registry (`kits.json`) and reads only.
+
+1. For each kit under "not set up here", ask once: "Set up <kit>?" Default no.
+2. If the user says yes, give the kit's **Set up** line and its link. govkit does not install a kit: the kit's own setup does. govkit finds the kit by its file when the setup is done.
+3. If the user says no, ask for the reason. After Step 3 has written `govkit.json`, record it: `node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/kits.mjs" decline <kit> --reason "<reason>"`. It writes `guardrails["<kit>"]` as `enabled: false` with the reason, so the doctor reports a decision, not a gap, and the kit is not offered again.
+4. Say the kits under "not connected to govkit yet" once, as information. Don't ask about them.
+
+A kit under "Not wanted here" was declined before: don't offer it again.
 
 ## Step 3 — Scaffold (non-destructive)
 
