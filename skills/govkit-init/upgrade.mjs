@@ -51,6 +51,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { commandsFor, contextLines } from "./package-manager.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const TEMPLATES = join(HERE, "templates");
@@ -310,6 +311,9 @@ export function blockValues(block, manifest) {
     DEFAULT_BRANCH: manifest?.branches?.working ?? "dev",
     DEPLOY_TARGET:
       p.deployTarget ?? block?.match(/\*\*Still works without Actions:\*\* (.+?) deploys on push/)?.[1] ?? "your host",
+    // 0.26.0 (#102): npm and govkit's own two docs unless govkit.json says otherwise.
+    ...commandsFor(manifest),
+    CONTEXT: contextLines(manifest),
   };
 }
 
@@ -317,7 +321,7 @@ export function blockValues(block, manifest) {
 const renderTemplate = (template, values) =>
   template
     .replace(/\r\n/g, "\n")
-    .replace(/\{\{(PROJECT_NAME|DEFAULT_BRANCH|DEPLOY_TARGET)\}\}/g, (_, k) => values[k])
+    .replace(/\{\{(PROJECT_NAME|DEFAULT_BRANCH|DEPLOY_TARGET|RUN|ARGS|CONTEXT)\}\}/g, (_, k) => values[k])
     .trim();
 
 export function renderBlock(block, manifest) {
@@ -453,6 +457,9 @@ export function check(root = process.cwd()) {
   const prettier =
     prettierFiles.some((f) => existsSync(join(root, f))) ||
     Boolean(pkg.prettier || pkg.devDependencies?.prettier || pkg.dependencies?.prettier);
+  const biome =
+    ["biome.json", "biome.jsonc", ".biome.json", ".biome.jsonc"].some((f) => existsSync(join(root, f))) ||
+    Boolean(pkg.devDependencies?.["@biomejs/biome"] || pkg.dependencies?.["@biomejs/biome"]);
 
   // bootstrapDocs is written explicitly by init, so a changed default never reaches existing repos.
   // Offer the new value only when the repo still has exactly the old template's; a list the user
@@ -475,6 +482,7 @@ export function check(root = process.cwd()) {
     packageJson: packagePlan(root),
     bootstrapDocs,
     prettier,
+    biome,
     review: manifest ? reviewList(root, manifest) : [],
     // From the recorded version; when govkit.json has none, from what the files say.
     upgradeSteps: upgradeSections(manifest?.govkitVersion ?? (agreed === "mixed" ? null : agreed), current),

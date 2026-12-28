@@ -23,6 +23,17 @@ Nothing, beyond keeping the docs true. `/govkit-session close` walks you through
 ## Set up
 `/govkit-init` writes all of them. Fill in the hub's status and first decisions, and the roadmap's tiers. If you prefer GitHub issues as your roadmap, list only the hub in `govkit.json` → `guardrails.trackers.expects` (govkit itself does that).
 
+### Use your own status docs
+From 0.26.0, a repo that keeps its status in its own file, for example `tasks/NEXT_PRIORITIES.md`, can use that file instead of the hub and the roadmap. `/govkit-init` finds such a file and asks. In a repo that has govkit already, nothing changes until you do these steps:
+1. Open `govkit.json`.
+2. Under `project`, add `"statusDocs": ["tasks/NEXT_PRIORITIES.md"]`.
+3. Set `guardrails.trackers.expects` to `["CLAUDE.md", "tasks/NEXT_PRIORITIES.md"]`.
+4. Under `guardrails["docs-sync-check"]`, set `bootstrapDocs` to `["tasks/NEXT_PRIORITIES.md"]`.
+5. Remove `guardrails.trackers.handoffs`. It works only on the hub.
+6. Add the line `last checked YYYY-MM-DD` near the top of the file.
+7. Commit the changes.
+8. Run `/govkit-init --upgrade`. It offers the `CLAUDE.md` block that points at your file.
+
 ### Turn on the handoff archive and lessons in an existing repo
 A repo set up before 0.15.0 has neither. To turn them on:
 1. Open `govkit.json`.

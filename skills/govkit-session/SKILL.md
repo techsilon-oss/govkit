@@ -11,6 +11,10 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-session/project-st
 
 A generic, self-contained workflow for any project scaffolded by `/govkit-init`. Assumes the govkit structure: `docs/PROJECT-HUB.md`, `docs/PRIORITY-ROADMAP.md`, a `release-gate`, and a `feature → <working-branch> → main` flow. Uses only `git` and the `gh` CLI — no other plugins, MCP, or services required.
 
+**Which docs, which commands.** Read `govkit.json` first:
+- **Status docs.** When `project.statusDocs` is set, those files take the place of `docs/PROJECT-HUB.md` and `docs/PRIORITY-ROADMAP.md` everywhere below. Keep each file's own structure: update its status, its next steps and its `last checked` date, and record a decision where the repo keeps decisions. Never create the hub or the roadmap beside them. When it is not set, use the two docs as written.
+- **Commands.** They are written for npm. When `project.packageManager` is `pnpm`, run `pnpm run <script>` in place of `npm run <script>`, `pnpm exec` in place of `npx --no-install`, and leave out the `--` before a script's own arguments.
+
 ## /govkit-session status (or no argument)
 
 Give a current-state read. **Ground truth first, prose second — that order is the point.**

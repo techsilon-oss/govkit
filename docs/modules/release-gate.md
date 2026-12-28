@@ -17,10 +17,18 @@ The gate itself belongs to [release-gate-kit](https://github.com/techsilon-oss/r
 With `--pr` only: one comment on the pull request.
 
 ## Cost
-Nothing to run. It needs `tsx` as a dev dependency: `npm i -D tsx`.
+Nothing to run. It needs `tsx` as a dev dependency: `npm i -D tsx`, or `pnpm add -D tsx`.
 
 ## Set up
 Edit `release-gate.config.json` so its `checks` match your real CI jobs. The checks are shell commands, so any stack works. Name your CI job to match the config's `ciJob`, so the gate and CI describe the same thing.
+
+### With pnpm
+From 0.26.0, `/govkit-init` detects pnpm and writes pnpm commands. With pnpm, leave out the `--`: `pnpm run release-gate --pr <num>`. In a repo that has govkit already, nothing changes until you do these steps:
+1. Open `govkit.json`.
+2. Under `project`, add `"packageManager": "pnpm"`.
+3. Commit the change.
+4. Run `/govkit-init --upgrade`. It offers the `CLAUDE.md` block with pnpm commands.
+5. Change the commands in `release-gate.config.json` yourself. That file is yours, so the upgrade never edits it.
 
 ## Fix a finding
 

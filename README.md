@@ -79,7 +79,7 @@ Before you start, install Claude Code, `git`, Node 22 or later, and the GitHub C
 5. If your repository has no checks of its own, run **`/govkit-init`**.
 6. If your repository already has its own checks, run **`/govkit-init --adopt`** instead. Examples: its own release gate, a doc-sync script, husky hooks. `--adopt` finds each check by what it does and writes only `govkit.json`. Your checks stay yours. A plain `/govkit-init` would add a second copy of each check.
 7. Read each module note that `/govkit-init` shows, and answer yes or no.
-8. Run `npm install`. Its `prepare` script turns on the git hook.
+8. Run `npm install` or `pnpm install`. Its `prepare` script turns on the git hook.
 9. Commit the new files in one commit.
 
 Steps 2 and 3 are once per machine. Steps 4 to 9 are once per repository.
@@ -185,7 +185,7 @@ Guide: [doc-sync](docs/modules/doc-sync.md).
 **What you get.** When GitHub Actions can't run (the monthly minutes are used up, or there is an outage), `npm run release-gate` runs your CI checks on your machine. It prints a PASS or FAIL scorecard. With `-- --pr <number>`, it posts the result on the pull request. It is the substitute for CI, never a way around it: you merge only on PASS.
 
 **Set up.**
-1. Run `npm i -D tsx`.
+1. Run `npm i -D tsx`, or `pnpm add -D tsx`.
 2. Open `release-gate.config.json`.
 3. Make its `checks` the same as your CI jobs.
 
@@ -394,6 +394,7 @@ Each module's guide (first column) has its setup, how to fix what the doctor rep
 govkit is Node-first, but not Node-only.
 - The branch flow, the docs and `/govkit-session` work in any language.
 - The release gate's `checks` are shell commands. Put `cargo test`, `pytest` or `go build` in `release-gate.config.json`. The gate itself needs Node to run.
+- yarn and bun commands are not written yet. npm and pnpm are.
 - Scaffolding without npm scripts (for example `make` or `just` targets) is planned.
 
 ## Docs and help

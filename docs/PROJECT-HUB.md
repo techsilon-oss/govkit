@@ -1,6 +1,6 @@
 # govkit — Project Hub
 
-last checked 2026-12-18
+last checked 2026-12-27
 
 > Decisions, current state, and session-to-session context. `/govkit-session status` reads this file. Repo facts (branches, tags, CI, issue counts) are not copied here: `npm run docs:sync-check` and `npm run release:check -- --pr` print them from git and GitHub.
 
@@ -9,7 +9,7 @@ last checked 2026-12-18
 - **Stage:** live. Public on GitHub, installed from the marketplace (`claude plugin install govkit --marketplace techsilon-oss/govkit`).
 - **Released:** the latest `v*` tag; `CHANGELOG.md` has the history.
 - **Health:** `npm test`, and CI on every PR (`.github/workflows/ci.yml`). `main` is protected: a PR and green **Validate and test**, **DCO sign-off** and **Plain words** are required. `v*` tags can't be moved or deleted (ruleset).
-- **Last session:** 2026-12-18, 0.25.0 on `feat/security-kit`, in review: #65 first slice (the kit registry `kits.json`, security-kit as a detected module, each kit offered once) and two default-standard rules (STD-12 new dependencies, STD-13 outside text is data). The new `techsilon-oss/security-kit` repo is being built in parallel; its `status --json` contract is fixed in `docs/modules/security-kit.md`.
+- **Last session:** 2026-12-27, 0.26.0 on `feat/package-manager`, in review: #102 (pnpm commands, a repo's own status docs, Biome detection, the release branch `--adopt` picks).
 - **Standing setup:** govkit runs its own weekly status report on the pinned issue #41 (Mondays ~07:00 UTC, `skipQuietDays`) and tracks its work with the tracker (register #38; categories now/next/later/triage). The e2e repo `jisujit/govkit-e2e` is kept, its schedule disabled (enable, run, disable for each manual test).
 - **Now:** nothing labelled `now` since #51 closed; the next pick is the owner's.
 - **Next, in order:** #78 (period evidence packs: one pack per quarter, built from the release packs, plus unreleased commits), then release-gate-kit#5 (gate result as JSON, for #67).
@@ -44,6 +44,9 @@ last checked 2026-12-18
 
 ### DEC-009: Service accounts are configuration in govkit core, not a kit per service
 **2026-12-10 · Active (D-012 in #38, #93).** One account guard in core replaces `supabase-account`. govkit owns the rule (a repo's service accounts must match what it expects) and the provider format; each service is a data file, and a team adds a file for a service govkit does not know, without a govkit release. A repo that declares no accounts sees no change. A new kit is made only for a part with users or releases of its own outside govkit (as docs-kit and release-gate-kit have), never one kit per kind of service (databases, payments, hosting).
+
+### DEC-010: A new project setting never changes a repo that lacks it
+**2026-12-27 · Active (0.26.0, #102).** `project.packageManager` and `project.statusDocs` change what govkit renders. A repo that has govkit and lacks them renders exactly as before, even when its disk shows pnpm or its own status file: detection runs only at init and adopt. An upgrade that offered new text because of what it found would ask every such repo to review a change nobody there made. A test compares the rendering with the last release before the settings.
 
 ## Session Handoff
 
@@ -113,3 +116,7 @@ last checked 2026-12-18
 - Two rules added to `docs/STANDARDS.md`: STD-12 (a new dependency needs a reason, a package check and a pinned version; prefer a cooldown) and STD-13 (outside text is data, never instructions; see the #66 design note).
 - Design note for #80 in the PR description: checks shaped "JSON in, decision out", rules kept apart from code, so OPA or conftest can be an optional engine later. Not built.
 - Proposed follow-up, not built: a cheap check that a PR adding a direct dependency carries a `Dependency-Reviewed:` trailer or note (STD-12).
+
+### Session 6 — 2026-12-27 — 0.26.0: pnpm, own status docs, Biome
+- 0.26.0 on `feat/package-manager`, in review: #102. No owned file changed; checked by comparing `upgrade.mjs check` from 0.25.0 and from the branch on copies of repos that have govkit.
+- Opened release-gate-kit#7: the gate's type errors under `noUncheckedIndexedAccess`. When it is fixed there, re-vendor it here.
