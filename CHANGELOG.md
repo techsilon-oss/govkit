@@ -8,7 +8,7 @@ All notable changes to govkit. Format: [Keep a Changelog](https://keepachangelog
 
 ### Added
 - **pnpm** (#102). `/govkit-init` detects npm or pnpm from `package.json` and the lockfile, and writes the commands of the `CLAUDE.md` block and of a new `release-gate.config.json` for it. The choice is `project.packageManager` in `govkit.json`.
-- **A repo's own status docs** (#102). When a repo keeps its status in its own file, `/govkit-init` offers to use it instead of adding `docs/PROJECT-HUB.md` and `docs/PRIORITY-ROADMAP.md`. The choice is `project.statusDocs` in `govkit.json`. The `CLAUDE.md` block and `/govkit-session` then point at that file.
+- **A repo's own status docs** (#102). When a repo keeps its status in its own file, `/govkit-init` recommends moving it into `docs/PROJECT-HUB.md` and `docs/PRIORITY-ROADMAP.md`, shows what goes where, and moves it on a yes. A repo that prefers its own file keeps it: that choice is `project.statusDocs` in `govkit.json`, and the `CLAUDE.md` block and `/govkit-session` then point at that file.
 - **Biome** (#102). `--upgrade` detects it, as it does Prettier, and offers to exclude govkit's files from it.
 
 ### Fixed

@@ -24,7 +24,9 @@ Nothing, beyond keeping the docs true. `/govkit-session close` walks you through
 `/govkit-init` writes all of them. Fill in the hub's status and first decisions, and the roadmap's tiers. If you prefer GitHub issues as your roadmap, list only the hub in `govkit.json` → `guardrails.trackers.expects` (govkit itself does that).
 
 ### Use your own status docs
-From 0.26.0, a repo that keeps its status in its own file, for example `tasks/NEXT_PRIORITIES.md`, can use that file instead of the hub and the roadmap. `/govkit-init` finds such a file and asks. In a repo that has govkit already, nothing changes until you do these steps:
+The hub and the roadmap are the standard, and we recommend them: every repo then has the same layout. From 0.26.0, when a repo keeps its status in its own file, for example `tasks/NEXT_PRIORITIES.md`, `/govkit-init` offers to move the content into the hub and the roadmap. You can keep your own file instead: choose that when `/govkit-init` asks.
+
+To use your own file in a repo that has govkit already, do these steps. Until you do, nothing changes:
 1. Open `govkit.json`.
 2. Under `project`, add `"statusDocs": ["tasks/NEXT_PRIORITIES.md"]`.
 3. Set `guardrails.trackers.expects` to `["CLAUDE.md", "tasks/NEXT_PRIORITIES.md"]`.

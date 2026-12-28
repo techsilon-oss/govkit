@@ -34,13 +34,22 @@ Ask the user these four, showing defaults so "accept all" is one reply:
 3. **Package manager** — `npm` or `pnpm`. Default: the one `node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/adopt.mjs" plan` reports. → `{{PACKAGE_MANAGER}}`, and with it `{{RUN}}` (`npm run` | `pnpm run`), `{{EXEC}}` (`npx` | `pnpm exec`) and `{{ARGS}}` (`-- ` with its trailing space | nothing: pnpm hands a `--` on to the script). yarn and bun aren't wired: use `npm` and say so. **In every step below, write the user's commands with this package manager.**
 4. **Deploy target** — `vercel` | `netlify` | `none`, default `vercel`. → `{{DEPLOY_TARGET}}` (substitute the platform name; for `none`, substitute `your host`).
 
-**Status docs.** The same `plan` output names the repo's own status docs, if it keeps any instead of govkit's (for example `tasks/NEXT_PRIORITIES.md`). If it does, ask once: "Use these instead of adding `docs/PROJECT-HUB.md` and `docs/PRIORITY-ROADMAP.md`?" Default yes: one source of truth per subject (STD-11). On yes:
+**Status docs.** govkit's standard is `docs/PROJECT-HUB.md` (status, decisions, session handoffs) and `docs/PRIORITY-ROADMAP.md` (what to work on next). The same `plan` output names the repo's own status docs, if it keeps any instead (for example `tasks/NEXT_PRIORITIES.md`). If it does, recommend moving their content into govkit's two docs, and say why: every repo then has the same layout, and later govkit releases fit it without extra settings. Ask once: "Move them into govkit's docs (recommended), or keep your own?" Default: move.
+
+**Move** (the default):
+1. Look for a decisions file too (for example `docs/DECISIONS.md`).
+2. Show what goes where before writing: current status and decisions to the hub, open work and its order to the roadmap. Wait for a yes.
+3. Write the two docs from the templates in Step 3, with that content in place of the placeholders. Keep each decision's date, wording and owner. Drop nothing: list what fits neither doc and ask.
+4. List every link to the old files, and update them on a yes.
+5. Ask before deleting an old file. Never delete one whose content is not all in the new docs. Never leave two docs that state the same status (STD-11).
+
+**Keep** (only when the user chooses it):
 - Don't write the hub, the roadmap or `docs/LESSONS.md`.
 - In `govkit.json`, set `project.statusDocs` to them, `guardrails.trackers.expects` to `CLAUDE.md` plus them, and `guardrails["docs-sync-check"].bootstrapDocs` to them. Leave out `guardrails.trackers.handoffs` and `.lessons`.
 - Render `{{CONTEXT}}` in the `CLAUDE.md` block as one line: `- Current status and what to work on next live in [`path`](path).`
 - Each needs a `last checked YYYY-MM-DD` line near its top. Show the line and ask before adding it.
 
-Otherwise render `{{CONTEXT}}` as the hub and roadmap lines in `package-manager.mjs` (`DEFAULT_CONTEXT`). `plan` refuses in a repo that has `govkit.json`: there, keep what that file records.
+In every other case, render `{{CONTEXT}}` as the hub and roadmap lines in `package-manager.mjs` (`DEFAULT_CONTEXT`). `plan` refuses in a repo that has `govkit.json`: there, keep what that file records.
 
 ## Step 2b — Show what each module does, before the user says yes
 
@@ -66,8 +75,8 @@ For each template in this skill's `templates/` directory, substitute the `{{TOKE
 | Template | Target | Rule |
 |---|---|---|
 | `templates/CLAUDE.md` | `./CLAUDE.md` | If absent → create. If present → **append** the block between `<!-- govkit:start -->` and `<!-- govkit:end -->`, unless a `<!-- govkit:start -->` marker already exists (then skip). |
-| `templates/docs/PROJECT-HUB.md` | `./docs/PROJECT-HUB.md` | Create if absent; else skip. Not when the repo uses its own status docs (Step 2). |
-| `templates/docs/PRIORITY-ROADMAP.md` | `./docs/PRIORITY-ROADMAP.md` | Create if absent; else skip. Not when the repo uses its own status docs (Step 2). |
+| `templates/docs/PROJECT-HUB.md` | `./docs/PROJECT-HUB.md` | Create if absent; else skip. Not when the user chose to keep the repo's own status docs (Step 2). |
+| `templates/docs/PRIORITY-ROADMAP.md` | `./docs/PRIORITY-ROADMAP.md` | Create if absent; else skip. Not when the user chose to keep the repo's own status docs (Step 2). |
 | `templates/docs/STANDARDS.md` | `./docs/STANDARDS.md` | Create if absent; else skip. govkit's default working standard. **Owned**: `--upgrade` keeps it current, so the repo doesn't edit it. Ask once whether the company or team has its own standard; if so, set `standards.house` in `govkit.json` to its path in the repo or its `https://` link. |
 | `templates/docs/LESSONS.md` | `./docs/LESSONS.md` | Create if absent; else skip. Its path is `guardrails.trackers.lessons` in `govkit.json`: if the user doesn't want lessons, skip the file and leave that key out. |
 | `templates/scripts/release-gate.ts` | `./scripts/release-gate.ts` | Create if absent; else skip. (Verbatim — no token substitution.) |

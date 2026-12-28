@@ -48,6 +48,9 @@ last checked 2026-12-27
 ### DEC-010: A new project setting never changes a repo that lacks it
 **2026-12-27 · Active (0.26.0, #102).** `project.packageManager` and `project.statusDocs` change what govkit renders. A repo that has govkit and lacks them renders exactly as before, even when its disk shows pnpm or its own status file: detection runs only at init and adopt. An upgrade that offered new text because of what it found would ask every such repo to review a change nobody there made. A test compares the rendering with the last release before the settings.
 
+### DEC-011: The hub and the roadmap are the standard; a repo's own status docs are the exception
+**2026-12-27 · Active (0.26.0, #102).** When `/govkit-init` finds a repo's own status docs, it recommends moving their content into the hub and the roadmap. One layout in every repo keeps later releases a plain upgrade. A repo that wants its own docs keeps them through `project.statusDocs`. Nothing is moved or deleted without a yes.
+
 ## Session Handoff
 
 ### Session 1 — 2026-10-29 — 0.5.0 tagged through 0.6.1 shipped, dogfooding started
