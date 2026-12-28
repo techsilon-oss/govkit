@@ -31,8 +31,25 @@ Ask the user these four, showing defaults so "accept all" is one reply:
 
 1. **Project name** — default: the current repo's folder name. → `{{PROJECT_NAME}}`
 2. **Default working branch** — default: `dev`. → `{{DEFAULT_BRANCH}}`
-3. **Package manager** — default: `npm`. (Only `npm` is wired in the minimal tier; note others as future.)
+3. **Package manager** — `npm` or `pnpm`. Default: the one `node "${CLAUDE_PLUGIN_ROOT}/skills/govkit-init/adopt.mjs" plan` reports. → `{{PACKAGE_MANAGER}}`, and with it `{{RUN}}` (`npm run` | `pnpm run`), `{{EXEC}}` (`npx` | `pnpm exec`) and `{{ARGS}}` (`-- ` with its trailing space | nothing: pnpm hands a `--` on to the script). yarn and bun aren't wired: use `npm` and say so. **In every step below, write the user's commands with this package manager.**
 4. **Deploy target** — `vercel` | `netlify` | `none`, default `vercel`. → `{{DEPLOY_TARGET}}` (substitute the platform name; for `none`, substitute `your host`).
+
+**Status docs.** govkit's standard is `docs/PROJECT-HUB.md` (status, decisions, session handoffs) and `docs/PRIORITY-ROADMAP.md` (what to work on next). The same `plan` output names the repo's own status docs, if it keeps any instead (for example `tasks/NEXT_PRIORITIES.md`). If it does, recommend moving their content into govkit's two docs, and say why: every repo then has the same layout, and later govkit releases fit it without extra settings. Ask once: "Move them into govkit's docs (recommended), or keep your own?" Default: move.
+
+**Move** (the default):
+1. Look for a decisions file too (for example `docs/DECISIONS.md`).
+2. Show what goes where before writing: current status and decisions to the hub, open work and its order to the roadmap. Wait for a yes.
+3. Write the two docs from the templates in Step 3, with that content in place of the placeholders. Keep each decision's date, wording and owner. Drop nothing: list what fits neither doc and ask.
+4. List every link to the old files, and update them on a yes.
+5. Ask before deleting an old file. Never delete one whose content is not all in the new docs. Never leave two docs that state the same status (STD-11).
+
+**Keep** (only when the user chooses it):
+- Don't write the hub, the roadmap or `docs/LESSONS.md`.
+- In `govkit.json`, set `project.statusDocs` to them, `guardrails.trackers.expects` to `CLAUDE.md` plus them, and `guardrails["docs-sync-check"].bootstrapDocs` to them. Leave out `guardrails.trackers.handoffs` and `.lessons`.
+- Render `{{CONTEXT}}` in the `CLAUDE.md` block as one line: `- Current status and what to work on next live in [`path`](path).`
+- Each needs a `last checked YYYY-MM-DD` line near its top. Show the line and ask before adding it.
+
+In every other case, render `{{CONTEXT}}` as the hub and roadmap lines in `package-manager.mjs` (`DEFAULT_CONTEXT`). `plan` refuses in a repo that has `govkit.json`: there, keep what that file records.
 
 ## Step 2b — Show what each module does, before the user says yes
 
@@ -58,8 +75,8 @@ For each template in this skill's `templates/` directory, substitute the `{{TOKE
 | Template | Target | Rule |
 |---|---|---|
 | `templates/CLAUDE.md` | `./CLAUDE.md` | If absent → create. If present → **append** the block between `<!-- govkit:start -->` and `<!-- govkit:end -->`, unless a `<!-- govkit:start -->` marker already exists (then skip). |
-| `templates/docs/PROJECT-HUB.md` | `./docs/PROJECT-HUB.md` | Create if absent; else skip. |
-| `templates/docs/PRIORITY-ROADMAP.md` | `./docs/PRIORITY-ROADMAP.md` | Create if absent; else skip. |
+| `templates/docs/PROJECT-HUB.md` | `./docs/PROJECT-HUB.md` | Create if absent; else skip. Not when the user chose to keep the repo's own status docs (Step 2). |
+| `templates/docs/PRIORITY-ROADMAP.md` | `./docs/PRIORITY-ROADMAP.md` | Create if absent; else skip. Not when the user chose to keep the repo's own status docs (Step 2). |
 | `templates/docs/STANDARDS.md` | `./docs/STANDARDS.md` | Create if absent; else skip. govkit's default working standard. **Owned**: `--upgrade` keeps it current, so the repo doesn't edit it. Ask once whether the company or team has its own standard; if so, set `standards.house` in `govkit.json` to its path in the repo or its `https://` link. |
 | `templates/docs/LESSONS.md` | `./docs/LESSONS.md` | Create if absent; else skip. Its path is `guardrails.trackers.lessons` in `govkit.json`: if the user doesn't want lessons, skip the file and leave that key out. |
 | `templates/scripts/release-gate.ts` | `./scripts/release-gate.ts` | Create if absent; else skip. (Verbatim — no token substitution.) |
@@ -83,7 +100,7 @@ For each template in this skill's `templates/` directory, substitute the `{{TOKE
 Notes:
 - **Host and tracker (DEC-008).** `govkit.json` `host` (where the code and CI live) and `tracker` (where the work is recorded) choose the adapters in `scripts/govkit-adapters.mjs`. Both default to `github`, the only adapters built so far, so leave them out. Azure DevOps is planned (#69): don't offer it yet.
 - Create parent directories (`docs/`, `scripts/`, `.githooks/`, `.github/workflows/`) as needed.
-- The release gate runs via `tsx`; remind the user to `npm i -D tsx` (a per-project devDependency, not installed by this skill). The `.mjs` runners are **dependency-free** — Node built-ins and `git` only.
+- The release gate runs via `tsx`; remind the user to `npm i -D tsx` (`pnpm add -D tsx`) (a per-project devDependency, not installed by this skill). The `.mjs` runners are **dependency-free** — Node built-ins and `git` only.
 - **`.gitattributes` is not optional when the hook is installed.** A `pre-push` checked out with CRLF makes the kernel look for an interpreter named `sh\r`; exec fails and git treats a hook it could not run as no hook at all. The protection vanishes silently.
 - **Activate the hook**, or the file is inert: the `prepare` script (`git config core.hooksPath .githooks || true`) does it on install. Say so in the summary — a committed hook that was never activated is the most common false sense of security here.
 
@@ -101,7 +118,7 @@ Skippable names: `release-gate`, `ci`, `pre-push-hook`, `doc-sync`, `docs-sync-c
 
 Print a table: each target file → **created** / **appended** / **merged** / **skipped (reason)**. Then list next steps, **each with its guide's link**, pinned to the installed version: `https://github.com/techsilon-oss/govkit/blob/v<version>/docs/modules/<module>.md` (`<version>` from this plugin's `.claude-plugin/plugin.json`). The links below show which guide each step belongs to:
 
-1. `npm i -D tsx`
+1. `npm i -D tsx` (`pnpm add -D tsx`)
 2. Edit `release-gate.config.json` so its `checks` match this project's real CI jobs. (https://github.com/techsilon-oss/govkit/blob/v<version>/docs/modules/release-gate.md#set-up)
 3. **If Supabase was scaffolded, edit `supabase/projects.json`.** It ships with `REPLACE_ME` placeholders and every `npm run supabase` command refuses to run until they are real. Then add a per-repo token: sign in as the account that owns the projects, generate one at `https://supabase.com/dashboard/account/tokens`, and put `SUPABASE_ACCESS_TOKEN=sbp_...` in the gitignored `.env`. Verify with `npm run supabase:whoami`. (https://github.com/techsilon-oss/govkit/blob/v<version>/docs/modules/supabase-account.md#set-up)
 4. **Edit `scripts/source-doc-map.json`.** Shipped as an example, it maps nothing real and therefore **gates nothing.** An unedited registry is a guardrail in appearance only. (https://github.com/techsilon-oss/govkit/blob/v<version>/docs/modules/doc-sync.md#set-up)
@@ -160,10 +177,11 @@ Every command below is `node "<this skill's base directory>/upgrade.mjs" …`, r
 4. **Edited files, and a CLAUDE.md block that matches no release** — show `diff <path>` with a warning that replacing it discards the local change. The report lists the lines it would lose (the repo's lines the new template lacks), or says it loses nothing: repeat that list. **Default no.** On no, run `save-diff <path>` and print the path it returns (`.git/govkit/upgrade-<name>.diff`): the user can take only the lines they want, with `git apply --include` or by hand. It lives inside `.git`, so it is never committed.
 5. **`apply <path>…`** with every yes from steps 3–4. It writes only those, keeps pre-push's own `PROTECTED_BRANCHES` line and the exec bit, and updates `govkit.json` (`files`, and `govkitVersion` once every owned file agrees on one release). If the report says `govkit.json` was reformatted, pass that on: its diff then shows more than the upgrade's own lines.
 6. **`record`** if nothing was applied but `check` said `govkitVersion` is wrong (0.5.0 wrote 0.4.0) — it corrects that without touching any file.
-7. **Prettier.** If `check --json` reports `"prettier": true`, offer to add the owned paths to `.prettierignore`. Otherwise the formatter rewrites them, every one reads as `edited`, and future upgrades default to no.
-8. **The REVIEW list.** `check` lists the tracked files outside govkit's own that still name an old script or path, with file and line. The upgrade changes none of them. Show the list and say they are the user's to fix; `oldNames.ignore` in `govkit.json` keeps one on purpose.
+7. **Biome.** If `check --json` reports `"biome": true`, offer to add the owned paths (and `govkit.json`) to `files.includes` in the Biome config, each as `!<path>`. On an init, offer the same after Step 3. The reason is the one in the next step.
+8. **Prettier.** If `check --json` reports `"prettier": true`, offer to add the owned paths to `.prettierignore`. Otherwise the formatter rewrites them, every one reads as `edited`, and future upgrades default to no.
+9. **The REVIEW list.** `check` lists the tracked files outside govkit's own that still name an old script or path, with file and line. The upgrade changes none of them. Show the list and say they are the user's to fix; `oldNames.ignore` in `govkit.json` keeps one on purpose.
    **After a release that renamed something, run `/govkit-doctor`.** It lists remaining references to old names (CI steps running `npm run sdlc-docs:*`, `/sdlc` in docs) with file and line. Then point at [docs/UPGRADING.md](../../docs/UPGRADING.md) for anything the upgrade can't do (the trackers' `last checked` line).
-9. Tell the user to review `git diff` and commit it as one change (`chore(govkit): upgrade to <version>`). Do not commit for them. On Windows, if an applied hook was untracked, remind them to `git update-index --chmod=+x .githooks/<name>` after `git add`.
+10. Tell the user to review `git diff` and commit it as one change (`chore(govkit): upgrade to <version>`). Do not commit for them. On Windows, if an applied hook was untracked, remind them to `git update-index --chmod=+x .githooks/<name>` after `git add`.
 
 ## Adopt — `/govkit-init --adopt`
 

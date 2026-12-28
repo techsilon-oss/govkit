@@ -24,6 +24,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { detectPackageManager } from "./package-manager.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = join(HERE, "templates", "govkit.json");
@@ -119,6 +120,11 @@ const TRACKER_DOCS = [
   /^(docs\/)?STATUS\.md$/i,
 ];
 const RULE_FILES = /^(CLAUDE|AGENTS)\.md$/i; // rules, not status: never a bootstrap doc
+const GOVKIT_DOCS = /^docs\/(PROJECT-HUB|PRIORITY-ROADMAP)\.md$/i;
+
+/** The repo's own status docs, when it keeps none of govkit's; else none (0.26.0, #102). */
+const ownStatusDocs = (trackers) =>
+  trackers.some((t) => GOVKIT_DOCS.test(t)) ? [] : trackers.filter((t) => !RULE_FILES.test(t));
 
 /**
  * What the repo already has, by guardrail. Read-only.
@@ -161,13 +167,18 @@ export function plan(root = process.cwd()) {
   const trackers = all.filter((f) => TRACKER_DOCS.some((re) => re.test(f)));
   const branch = (ref) => git(root, "rev-parse", "--verify", "--quiet", `refs/heads/${ref}`) || git(root, "rev-parse", "--verify", "--quiet", `refs/remotes/origin/${ref}`);
   const originHead = git(root, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD").replace(/^origin\//, "");
-  const release = originHead || (branch("main") ? "main" : branch("master") ? "master" : "main");
+  const trunk = branch("main") ? "main" : branch("master") ? "master" : null;
+  // A host's default branch is often the working branch. It is the release branch only when no
+  // main or master stands behind it (#102).
+  const release = originHead && !(trunk && /^dev(elop)?$/.test(originHead)) ? originHead : (trunk ?? "main");
   const working = branch("dev") ? "dev" : branch("develop") ? "develop" : release;
   return {
     project: typeof pkg.name === "string" && pkg.name ? pkg.name : basename(resolve(root)),
     branches: { working, release },
     found,
     trackers,
+    statusDocs: ownStatusDocs(trackers),
+    packageManager: detectPackageManager(root),
     lessons: existsSync(join(root, "docs/LESSONS.md")),
     sessionSteps: existsSync(join(root, ".govkit/session.md")),
     docsKit: existsSync(join(root, "docs-kit.json")),
@@ -183,8 +194,10 @@ export function manifestFor(p, { keep = [], skip = [], version = readJson(PLUGIN
   const text = readFileSync(TEMPLATE, "utf-8")
     .replaceAll("{{GOVKIT_VERSION}}", version)
     .replaceAll("{{PROJECT_NAME}}", p.project)
-    .replaceAll("{{DEPLOY_TARGET}}", "(not set)");
+    .replaceAll("{{DEPLOY_TARGET}}", "(not set)")
+    .replaceAll("{{PACKAGE_MANAGER}}", p.packageManager ?? "npm");
   const m = JSON.parse(text);
+  if (p.statusDocs?.length) m.project.statusDocs = p.statusDocs;
   const off = (g, reason) => {
     m.guardrails[g] = { ...m.guardrails[g], enabled: false, skippedReason: reason };
   };
@@ -240,6 +253,8 @@ function printPlan(p) {
     for (const x of f.matches) console.log(`      ${x.path}${x.why !== "file" && x.why !== "config" ? `: ${x.why}` : ""}`);
   }
   console.log(`\n  Status docs the trackers will point at: ${p.trackers.length ? p.trackers.join(", ") : "(none: govkit's defaults)"}`);
+  console.log(`  Own status docs, to use instead of govkit's hub and roadmap: ${p.statusDocs.length ? p.statusDocs.join(", ") : "(none)"}`);
+  console.log(`  Package manager: ${p.packageManager}`);
   console.log(`  Branches: working=${p.branches.working} release=${p.branches.release}`);
   if (p.sessionSteps) console.log("  .govkit/session.md: kept as it is (its trust step is unchanged).");
   if (p.docsKit) console.log("  docs-kit.json: docs-kit is in use; govkit only reads it.");

@@ -42,11 +42,11 @@ CI runs on metered GitHub Actions (Free: 2,000 min/month, **resets on the 1st**)
 
 1. Run the gate and confirm a **GREEN** verdict:
    ```bash
-   npm run release-gate                 # core checks (lint, types, tests, build, …)
-   npm run release-gate:full            # also E2E/Lighthouse — use before a production release
-   npm run release-gate -- --pr <num>   # also posts the evidence as a comment on PR <num>
+   {{RUN}} release-gate                 # core checks (lint, types, tests, build, …)
+   {{RUN}} release-gate:full            # also E2E/Lighthouse — use before a production release
+   {{RUN}} release-gate {{ARGS}}--pr <num>   # also posts the evidence as a comment on PR <num>
    ```
-2. **Attach the evidence** to the PR (`-- --pr <number>`) — the green checkmarks won't appear otherwise. The report is also written to `test-results/release-gate-report.md`.
+2. **Attach the evidence** to the PR (`{{ARGS}}--pr <number>`) — the green checkmarks won't appear otherwise. The report is also written to `test-results/release-gate-report.md`.
 3. **Never merge on a RED verdict.** Fix it first, exactly as for failing CI.
 
 **Still works without Actions:** {{DEPLOY_TARGET}} deploys on push to `main` (its own integration), and CLI-based DB/function deploys — both independent of Actions. Any production-deploy approval rule still applies.
@@ -66,7 +66,6 @@ When `govkit.json` → `guardrails.tracker.enabled` is `true`, work is tracked i
 
 ## Project Context
 
-- Architecture decisions, current status, and session handoffs live in [`docs/PROJECT-HUB.md`](docs/PROJECT-HUB.md).
-- What to work on next lives in [`docs/PRIORITY-ROADMAP.md`](docs/PRIORITY-ROADMAP.md).
+{{CONTEXT}}
 - Run `/govkit-session status` (govkit skill) at session start for a current-state read.
 <!-- govkit:end -->

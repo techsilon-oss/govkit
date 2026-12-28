@@ -4,6 +4,18 @@ All notable changes to govkit. Format: [Keep a Changelog](https://keepachangelog
 
 **Files in your repo.** A plugin update does not change the files `/govkit-init` copied into a repo. When a release changes one, its entry says which; `/govkit-init --upgrade` (0.6.0+) brings them current.
 
+## [0.26.0] - 2026-12-27
+
+### Added
+- **pnpm** (#102). `/govkit-init` detects npm or pnpm from `package.json` and the lockfile, and writes the commands of the `CLAUDE.md` block and of a new `release-gate.config.json` for it. The choice is `project.packageManager` in `govkit.json`.
+- **A repo's own status docs** (#102). When a repo keeps its status in its own file, `/govkit-init` recommends moving it into `docs/PROJECT-HUB.md` and `docs/PRIORITY-ROADMAP.md`, shows what goes where, and moves it on a yes. A repo that prefers its own file keeps it: that choice is `project.statusDocs` in `govkit.json`, and the `CLAUDE.md` block and `/govkit-session` then point at that file.
+- **Biome** (#102). `--upgrade` detects it, as it does Prettier, and offers to exclude govkit's files from it.
+
+### Fixed
+- `--adopt` took a default branch of `dev` or `develop` as the release branch, also when `main` or `master` exists. It now takes `main` or `master`.
+
+Changed in your repo: nothing. Both settings are optional, and without them every file renders as in 0.25.0, also in a repo that uses pnpm. To turn one on in an existing repo: [pnpm](docs/modules/release-gate.md#with-pnpm), [your own status docs](docs/modules/trackers.md#use-your-own-status-docs).
+
 ## [0.25.0] - 2026-12-18
 
 ### Added

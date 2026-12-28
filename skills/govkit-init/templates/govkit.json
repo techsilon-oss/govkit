@@ -6,7 +6,8 @@
   "project": {
     "name": "{{PROJECT_NAME}}",
     "deployTarget": "{{DEPLOY_TARGET}}",
-    "$comment": "The values /govkit-init rendered into the CLAUDE.md block. /govkit-init --upgrade renders the current block with them, so its diff shows template changes rather than your project's name."
+    "packageManager": "{{PACKAGE_MANAGER}}",
+    "$comment": "packageManager: npm or pnpm. It sets the commands in the CLAUDE.md block; absent means npm. statusDocs (optional): this repo's own status docs, when it keeps those instead of docs/PROJECT-HUB.md and docs/PRIORITY-ROADMAP.md. The values /govkit-init rendered into the CLAUDE.md block. /govkit-init --upgrade renders the current block with them, so its diff shows template changes rather than your project's name."
   },
 
   "files": {

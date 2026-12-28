@@ -7,6 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach } from "node:test";
+import { contextLines } from "../skills/govkit-init/package-manager.mjs";
 import { OWNED, TEMPLATES, pluginVersion } from "../skills/govkit-init/upgrade.mjs";
 
 export const GOVKIT = process.cwd();
@@ -30,7 +31,12 @@ export const fill = (text, version) =>
     .replaceAll("{{GOVKIT_VERSION}}", version)
     .replaceAll("{{PROJECT_NAME}}", "Acme")
     .replaceAll("{{DEFAULT_BRANCH}}", "dev")
-    .replaceAll("{{DEPLOY_TARGET}}", "Vercel");
+    .replaceAll("{{DEPLOY_TARGET}}", "Vercel")
+    .replaceAll("{{PACKAGE_MANAGER}}", "npm")
+    .replaceAll("{{RUN}}", "npm run")
+    .replaceAll("{{EXEC}}", "npx")
+    .replaceAll("{{ARGS}}", "-- ")
+    .replaceAll("{{CONTEXT}}", contextLines({}));
 
 export const status = (report, path) => report.files.find((f) => f.path === path)?.status;
 
